@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Class Name="BACHFLOWERXML.BaseClassFiles.CONSULTINGSLOT">
+    <Position X="5.75" Y="1.75" Width="2.5" />
+    <TypeIdentifier>
+      <HashCode>AAgAAAAAAAAAAAAABIAAAAAAAAAAAAAAAAAAAAAAAAI=</HashCode>
+      <FileName>BaseClassFiles\CONSULTINGSLOT.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BACHFLOWERXML.BaseClassFiles.DoctorConsultingSlot">
+    <Position X="6" Y="3.75" Width="2.75" />
+    <TypeIdentifier>
+      <HashCode>AEAAAAAAAAAEAAAABIAAAAAAAAAAAAAAAAAAAAAAAAI=</HashCode>
+      <FileName>BaseClassFiles\DoctorConsultingSlot.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BACHFLOWERXML.BaseClassFiles.DOCTORMASTER">
+    <Position X="9.25" Y="4.5" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>IAAAAAAAAAAAAAAAJIAAAAAAAAAAAAAAAAAAAQAAAEA=</HashCode>
+      <FileName>BaseClassFiles\DOCTORMASTER.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BACHFLOWERXML.BaseClassFiles.DOSAGETIME">
+    <Position X="9" Y="1.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAI=</HashCode>
+      <FileName>BaseClassFiles\DOSAGETIME.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BACHFLOWERXML.MedicineBaseClassFiles.MEDICINEMASTER">
+    <Position X="2.5" Y="5.5" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAACAQAAAAAAAIAABAAAAAAAAAAAAAAAAQAAAAA=</HashCode>
+      <FileName>BaseClassFiles\MEDICINEMASTER.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BACHFLOWERXML.BaseClassFiles.PATIENTMASTER">
+    <Position X="3" Y="1.75" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAABCAQAAABAAAIAABAAABAACAAAAAAAAAQAAAAI=</HashCode>
+      <FileName>BaseClassFiles\PATIENTMASTER.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="APPOINTMENTMASTER">
+    <Position X="0.5" Y="2" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAACAQAAAAgAAIAAAAAAAAgAwAAAAAAAAQAAAAA=</HashCode>
+      <FileName>BaseClassFiles\APPOINTMENTMASTER.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

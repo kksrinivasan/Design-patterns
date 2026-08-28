@@ -1,0 +1,103 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Class Name="projRailwayReservation.Models.TrainMasterMain" Collapsed="true">
+    <Position X="4.75" Y="3" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAgAAAAAAIAAAAACAgAAAAQ=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="projRailwayReservation.Models.StationMaster">
+    <Position X="6.5" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAgAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAACAAA=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="projRailwayReservation.Models.ScheduleMaster">
+    <Position X="5" Y="4.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAgAAAAAAAAAIEAQAAEAgAAAAAAAACAAAAAAAAAAA=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="projRailwayReservation.Models.BookingMaster">
+    <Position X="4.75" Y="1" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAIAIAAACAACggAAAAAAAACAQIAAAAAAAA=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="projRailwayReservation.Models.SeatMaster">
+    <Position X="2.5" Y="1.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAQAAAAAAJAAAAAAABAAAAAAIAAAAAAIAAAAAAAAA=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="projRailwayReservation.Models.PassengerMaster">
+    <Position X="3" Y="4" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAgAEAAAAAAAAEAAAACAAAAAAAAAAA=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="projRailwayReservation.Models.TrainMaster">
+    <Position X="8.5" Y="0.5" Width="5.5" />
+    <Compartments>
+      <Compartment Name="Nested Types" Collapsed="false" />
+    </Compartments>
+    <NestedTypes>
+      <Class Name="projRailwayReservation.Models.TrainMaster.StationMaster">
+        <Compartments>
+          <Compartment Name="Nested Types" Collapsed="false" />
+        </Compartments>
+        <NestedTypes>
+          <Class Name="projRailwayReservation.Models.TrainMaster.StationMaster.ScheduleMaster">
+            <Compartments>
+              <Compartment Name="Nested Types" Collapsed="false" />
+            </Compartments>
+            <NestedTypes>
+              <Class Name="projRailwayReservation.Models.TrainMaster.StationMaster.ScheduleMaster.BookingMaster">
+                <Compartments>
+                  <Compartment Name="Nested Types" Collapsed="false" />
+                </Compartments>
+                <NestedTypes>
+                  <Class Name="projRailwayReservation.Models.TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster">
+                    <Compartments>
+                      <Compartment Name="Nested Types" Collapsed="false" />
+                    </Compartments>
+                    <NestedTypes>
+                      <Class Name="projRailwayReservation.Models.TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster.PassengerMaster">
+                        <TypeIdentifier>
+                          <NewMemberFileName>TrainMaster.cs</NewMemberFileName>
+                        </TypeIdentifier>
+                      </Class>
+                    </NestedTypes>
+                    <TypeIdentifier>
+                      <NewMemberFileName>TrainMaster.cs</NewMemberFileName>
+                    </TypeIdentifier>
+                  </Class>
+                </NestedTypes>
+                <TypeIdentifier>
+                  <NewMemberFileName>TrainMaster.cs</NewMemberFileName>
+                </TypeIdentifier>
+              </Class>
+            </NestedTypes>
+            <TypeIdentifier>
+              <NewMemberFileName>TrainMaster.cs</NewMemberFileName>
+            </TypeIdentifier>
+          </Class>
+        </NestedTypes>
+        <TypeIdentifier>
+          <NewMemberFileName>TrainMaster.cs</NewMemberFileName>
+        </TypeIdentifier>
+      </Class>
+    </NestedTypes>
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAgAAAAAAAAAAgAAAAAAIAAAAACAgAAAAQ=</HashCode>
+      <FileName>TrainMaster.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

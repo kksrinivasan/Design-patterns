@@ -1,0 +1,26 @@
+# Visual Studio and .NET build output
+.vs/
+**/bin/
+**/obj/
+**/packages/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Generated reports and local database files
+Output/
+*.mdf
+*.ldf
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Release archives are produced beside the repository
+*.zip
+
+# Private handoff note and superseded manuscript drafts
+EMAIL-TO-AUTHOR.md
+book/Design Patterns Using CSharp - Companion Edition.docx
+book/Design Patterns Using CSharp - Professionally Edited.docx

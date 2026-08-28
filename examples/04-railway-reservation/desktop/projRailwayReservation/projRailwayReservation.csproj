@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{8DC08E00-5BEC-40D2-AE2A-776D10DE7D38}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>projRailwayReservation</RootNamespace>
+    <AssemblyName>projRailwayReservation</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938, processorArchitecture=MSIL">
+      <HintPath>..\packages\BouncyCastle.Cryptography.2.6.2\lib\net461\BouncyCastle.Cryptography.dll</HintPath>
+    </Reference>
+    <Reference Include="itextsharp, Version=5.5.13.5, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
+      <HintPath>..\packages\iTextSharp.5.5.13.5\lib\net461\itextsharp.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="BoldMessageBox.cs" />
+    <Compile Include="ConnectionPooling.cs" />
+    <Compile Include="frmConsolidatedStation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmConsolidatedStation.Designer.cs">
+      <DependentUpon>frmConsolidatedStation.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainBookingReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainBookingReport.Designer.cs">
+      <DependentUpon>frmTrainBookingReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainScheduleReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainScheduleReport.Designer.cs">
+      <DependentUpon>frmTrainScheduleReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainSeatReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainSeatReport.Designer.cs">
+      <DependentUpon>frmTrainSeatReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainsPlyingReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainsPlyingReport.Designer.cs">
+      <DependentUpon>frmTrainsPlyingReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmBookingInfo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmBookingInfo.Designer.cs">
+      <DependentUpon>frmBookingInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmSeatMaster.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmSeatMaster.Designer.cs">
+      <DependentUpon>frmSeatMaster.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmStationMaster.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmStationMaster.Designer.cs">
+      <DependentUpon>frmStationMaster.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainBooking.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainBooking.Designer.cs">
+      <DependentUpon>frmTrainBooking.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainMaster.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainMaster.Designer.cs">
+      <DependentUpon>frmTrainMaster.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainPassengerInfo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainPassengerInfo.Designer.cs">
+      <DependentUpon>frmTrainPassengerInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainSchedule.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainSchedule.Designer.cs">
+      <DependentUpon>frmTrainSchedule.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainStation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainStation.Designer.cs">
+      <DependentUpon>frmTrainStation.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTrainStationSheduleInfo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTrainStationSheduleInfo.Designer.cs">
+      <DependentUpon>frmTrainStationSheduleInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MDIParent1.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MDIParent1.Designer.cs">
+      <DependentUpon>MDIParent1.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Program.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="TrainMaster.cs" />
+    <Compile Include="TrainPassengerReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="TrainPassengerReport.Designer.cs">
+      <DependentUpon>TrainPassengerReport.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="frmConsolidatedStation.resx">
+      <DependentUpon>frmConsolidatedStation.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainBookingReport.resx">
+      <DependentUpon>frmTrainBookingReport.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainScheduleReport.resx">
+      <DependentUpon>frmTrainScheduleReport.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainSeatReport.resx">
+      <DependentUpon>frmTrainSeatReport.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainsPlyingReport.resx">
+      <DependentUpon>frmTrainsPlyingReport.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmBookingInfo.resx">
+      <DependentUpon>frmBookingInfo.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmSeatMaster.resx">
+      <DependentUpon>frmSeatMaster.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmStationMaster.resx">
+      <DependentUpon>frmStationMaster.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainBooking.resx">
+      <DependentUpon>frmTrainBooking.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainMaster.resx">
+      <DependentUpon>frmTrainMaster.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainPassengerInfo.resx">
+      <DependentUpon>frmTrainPassengerInfo.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainSchedule.resx">
+      <DependentUpon>frmTrainSchedule.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainStation.resx">
+      <DependentUpon>frmTrainStation.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTrainStationSheduleInfo.resx">
+      <DependentUpon>frmTrainStationSheduleInfo.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MDIParent1.resx">
+      <DependentUpon>MDIParent1.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+      <DesignTime>True</DesignTime>
+    </Compile>
+    <EmbeddedResource Include="TrainPassengerReport.resx">
+      <DependentUpon>TrainPassengerReport.cs</DependentUpon>
+    </EmbeddedResource>
+    <None Include="packages.config" />
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+    <None Include="TrinMaster.cd" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="RailwayReservationClassDiagram.cd" />
+    <None Include="Resources\Railways.jpg" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\shared\CompanionConfiguration.cs" Link="Companion\CompanionConfiguration.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

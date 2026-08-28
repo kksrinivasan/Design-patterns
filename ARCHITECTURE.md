@@ -1,0 +1,13 @@
+# Companion architecture
+
+The repository is organised by the book's four domains rather than by file type. Each example keeps its desktop or web application beside the SQL needed to create its database. This makes every case study independently understandable while preserving the relationships described in the book.
+
+## Shared configuration pattern
+
+`shared/CompanionConfiguration.cs` is linked into the six projects that need database, secret, or output configuration. It is the single source for named SQL connection strings and generated-output locations. Applications must read database settings through `CompanionConfiguration.GetRequiredConnectionString(...)` and create output paths through `CompanionPaths`; new hard-coded server names, credentials, drive letters, or report folders should not be added.
+
+External-service secrets must be loaded at runtime through `CompanionConfiguration.GetRequiredEnvironmentVariable(...)`. They must never be stored in source files or committed application configuration.
+
+## Original-code preservation
+
+This companion directory is a new working copy. The manuscript and source folders outside this directory are the untouched originals. Generated folders (`bin`, `obj`, `packages`, `.vs`) are excluded and are recreated by Visual Studio or NuGet.
