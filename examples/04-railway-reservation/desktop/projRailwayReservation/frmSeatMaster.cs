@@ -1,21 +1,14 @@
 ﻿using projRailwayReservation.Models;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Runtime.ConstrainedExecution;
-using System.Runtime.Remoting.Metadata.W3cXsd2001;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
-using System.Xml.Linq;
 using System.Xml.Serialization;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace projRailwayReservation
 {
@@ -31,571 +24,450 @@ namespace projRailwayReservation
         public static DateTime DateOfJourney;
         public static string BookingStatus;
         public static string DestinationStationName;
-        public static int Age;
+        private const string BookingFilter =
+            "BookingId = @BookingId AND (TrainId = @TrainId OR (TrainId IS NULL AND @TrainId IS NULL))";
 
-        public Boolean SeatComboPopulateFlag;
-        public Boolean BookingComboPopulateFlag;
+        private readonly ConnectionPooling connections = new ConnectionPooling();
+        private SqlConnection connection;
+        private DataTable seats = new DataTable();
+        private bool bindingSeats;
 
-        public DataSet dsBookingId;
-        public DataSet dsPopulateGrid;
-        public Boolean PassengerComboPopulateFlag;
+        private DataRow SelectedBooking => (cmbBookingId.SelectedItem as DataRowView)?.Row;
+        private string SelectedSeatNumber => cmbSeatNumber.SelectedItem as string;
+        private DataRow SelectedSeat => seats.Rows.Cast<DataRow>().FirstOrDefault(
+            row => string.Equals((string)row["SeatNumber"], SelectedSeatNumber, StringComparison.OrdinalIgnoreCase));
 
-        ConnectionPooling objConn = new ConnectionPooling();
-
-        SqlConnection connSQL = new SqlConnection();
         public frmSeatMaster()
         {
             InitializeComponent();
         }
 
-        private void PopulateBookingCombo()
+        private SqlConnection GetOpenConnection()
         {
-
-            string sql = "SELECT BookingId FROM TrainBookingInfo UNION Select BookingId from SeatMaster";
-
-            dsBookingId = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
+            connection = connection ?? connections.ConnectSQL();
+            if (connection.State == ConnectionState.Closed)
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                connection.Open();
             }
 
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsBookingId, "BookingDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            BookingComboPopulateFlag = true;
-            cmbBookingId.DataSource = dsBookingId.Tables["BookingDetails"];
-            cmbBookingId.DisplayMember = "BookingId";
-            cmbBookingId.ValueMember = "BookingId";
-            BookingComboPopulateFlag = false;
-
-            cmbBookingId.SelectedIndex = 0;
-
-            //if (BookingId == null)
-            //{
-            //    cmbBookingId.Enabled = true;
-            //}
-            //else
-            //{
-            //    cmbBookingId.Enabled = false;
-            //}
-
-            cmbBookingId.Enabled = true;
+            return connection;
         }
 
-        private void PopulateSeatCombo()
+        private SqlCommand CreateBookingCommand(string sql, DataRow booking, SqlTransaction transaction = null)
         {
-            string sql = "SELECT SeatId,SeatNumber,AvailableStatus,PerSeatBookingAmount,TotalBookedAmount FROM SeatMaster where BookingId = '" + cmbBookingId.Text.ToString() + "'";
-
-            dsBookingId = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsBookingId, "SeatDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            //SeatComboPopulateFlag = true;
-            //cmbSeatNumber.DataSource = dsBookingId.Tables["SeatDetails"];
-            //cmbSeatNumber.DisplayMember = "SeatId";
-            //cmbSeatNumber.ValueMember = "SeatNumber";
-            //SeatComboPopulateFlag = false;
-
-            //if (cmbSeatNumber.Items.Count > 0)
-            //{
-            //    cmbSeatNumber.SelectedIndex = 0;
-            //}
-
-            if (dsBookingId.Tables["SeatDetails"].Rows.Count > 0)
-            {
-
-                cmbSeatNumber.Text = dsBookingId.Tables["SeatDetails"].Rows[0]["SeatNumber"].ToString();
-
-                cmbAvailableStatus.Text = dsBookingId.Tables["SeatDetails"].Rows[0]["AvailableStatus"].ToString();
-
-                double value = Convert.ToDouble(dsBookingId.Tables["SeatDetails"].Rows[0]["PerSeatBookingAmount"]);
-
-                txtPerSeatBookingAmount.Text = value.ToString("F2");
-
-                double value2 = Convert.ToDouble(dsBookingId.Tables["SeatDetails"].Rows[0]["TotalBookedAmount"]);
-
-                txtTotalBookedAmount.Text = value2.ToString("F2");
-
-                cmbSeatNumber.Enabled = true;
-            }
-
+            var command = new SqlCommand(sql, transaction?.Connection ?? GetOpenConnection(), transaction);
+            command.Parameters.Add("@BookingId", SqlDbType.VarChar, 255).Value = booking["BookingId"];
+            command.Parameters.Add("@TrainId", SqlDbType.Int).Value = booking["TrainId"];
+            return command;
         }
+
+        private DataTable LoadBookings()
+        {
+            const string sql = @"
+SELECT b.BookingId, b.TrainId, b.TrainName, b.BoardingStationName, b.DestinationStationName,
+       b.BookingStatus, b.BookingDate, b.DateOfJourney,
+       COALESCE((SELECT MIN(StationId) FROM dbo.StationMaster WHERE StationName = b.BoardingStationName), 0) AS BoardingStationId,
+       CAST(1 AS bit) AS CanSave
+FROM dbo.TrainBookingInfo b
+UNION ALL
+SELECT DISTINCT s.BookingId, s.TrainId, t.TrainName, CAST(NULL AS varchar(max)), CAST(NULL AS varchar(max)),
+       CAST(NULL AS varchar(50)), CAST(NULL AS date), CAST(NULL AS date), 0, CAST(0 AS bit)
+FROM dbo.SeatMaster s
+LEFT JOIN dbo.TrainMaster t ON t.TrainId = s.TrainId
+WHERE NOT EXISTS (SELECT 1 FROM dbo.TrainBookingInfo b WHERE b.BookingId = s.BookingId AND b.TrainId = s.TrainId)
+ORDER BY BookingId, TrainId";
+
+            var bookings = new DataTable();
+            using (var adapter = new SqlDataAdapter(sql, GetOpenConnection()))
+            {
+                adapter.Fill(bookings);
+            }
+
+            if (BookingId != null)
+            {
+                bookings = bookings.Clone();
+                bookings.Rows.Add(BookingId, TrainId, TrainInfo, BoardingStationName, DestinationStationName,
+                    BookingStatus, BookingDate, DateOfJourney, BoardingStationId, true);
+            }
+
+            bookings.Columns.Add("DisplayName");
+            foreach (DataRow booking in bookings.Rows)
+            {
+                string train = booking["TrainName"].ToString();
+                if (train.Length == 0 && booking["TrainId"] != DBNull.Value)
+                {
+                    train = "Train " + booking["TrainId"];
+                }
+
+                booking["DisplayName"] = train.Length == 0 ? booking["BookingId"] : booking["BookingId"] + " (" + train + ")";
+            }
+
+            return bookings;
+        }
+
         private void frmSeatMaster_Load(object sender, EventArgs e)
         {
-            lblTrainName.Text = BookingId == null ? string.Empty : TrainInfo;
+            lnkBookingId.Text = BookingId ?? string.Empty;
+            cmbClassType.Items.AddRange(new[] { "AC", "FIRST CLASS", "SECOND CLASS", "UNRESERVED", "Standard" });
+            cmbAvailableStatus.Items.AddRange(new[] { "AVAILABLE", "BOOKED", "CANCELLED" });
+            PopulatePassengerCombo();
 
-            if (connSQL.State == ConnectionState.Closed)
+            bindingSeats = true;
+            try
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                cmbBookingId.DisplayMember = "DisplayName";
+                cmbBookingId.ValueMember = "BookingId";
+                cmbBookingId.DataSource = LoadBookings();
+                cmbBookingId.Enabled = BookingId == null;
+                pnlScroll.Enabled = cmbBookingId.Enabled && cmbBookingId.Items.Count > 1;
+            }
+            finally
+            {
+                bindingSeats = false;
             }
 
-            if (BookingId == null)
-            {
-                lnkBookingId.Text = "";
-                cmdSaveNewRecord.Enabled = false;
-                cmdSaveSelected.Enabled = false;
-            }
-            else
-            {
-                lnkBookingId.Text = BookingId.ToString();
-                cmdDeleteSeatBooked.Enabled = false;
-            }
-
-            cmbClassType.Items.Add("AC");
-            cmbClassType.Items.Add("FIRST CLASS");
-            cmbClassType.Items.Add("SECOND CLASS");
-            cmbClassType.Items.Add("UNRESERVED");
-            cmbClassType.SelectedIndex = 0;
-
-            cmbAvailableStatus.Items.Add("AVAILABLE");
-            cmbAvailableStatus.Items.Add("BOOKED");
-            cmbAvailableStatus.Items.Add("CANCELLED");
-            cmbAvailableStatus.SelectedIndex = 0;
-
-            //if (BookingId == null)
-            {
-                List<KeyValuePair<string, string>> data = new List<KeyValuePair<string, string>>();
-                data.Add(new KeyValuePair<string, string>("1", "S1"));
-                data.Add(new KeyValuePair<string, string>("2", "S2"));
-                data.Add(new KeyValuePair<string, string>("3", "S3"));
-                data.Add(new KeyValuePair<string, string>("4", "S4"));
-                data.Add(new KeyValuePair<string, string>("5", "S5"));
-                data.Add(new KeyValuePair<string, string>("6", "S6"));
-                data.Add(new KeyValuePair<string, string>("7", "S7"));
-                data.Add(new KeyValuePair<string, string>("8", "S8"));
-                data.Add(new KeyValuePair<string, string>("9", "S9"));
-                data.Add(new KeyValuePair<string, string>("10", "S10"));
-                data.Add(new KeyValuePair<string, string>("11", "S11"));
-                data.Add(new KeyValuePair<string, string>("12", "S12"));
-                data.Add(new KeyValuePair<string, string>("13", "S13"));
-                data.Add(new KeyValuePair<string, string>("14", "S14"));
-                data.Add(new KeyValuePair<string, string>("15", "S15"));
-                data.Add(new KeyValuePair<string, string>("16", "S16"));
-                data.Add(new KeyValuePair<string, string>("17", "S17"));
-                data.Add(new KeyValuePair<string, string>("18", "S18"));
-                data.Add(new KeyValuePair<string, string>("19", "S19"));
-                data.Add(new KeyValuePair<string, string>("20", "S20"));
-
-                SeatComboPopulateFlag = true;
-                cmbSeatNumber.DataSource = data;
-                cmbSeatNumber.DisplayMember = "Value";
-                cmbSeatNumber.ValueMember = "Key";
-                SeatComboPopulateFlag = false;
-
-                cmbSeatNumber.SelectedIndex = 0;
-
-                PopulateBookingCombo();
-
-                PopulateSeatCombo();
-
-                PopulatePassengerCombo();
-            }
-            //else
-            //{
-
-            //}
-            //drBooking = GetBooking(true, 0, "All");
-
-            //if (drStationMaster != null)
-            //{
-            //    StationComboPopulateFlag = true;
-
-            //    PopulateStationCombo();
-
-            //    StationComboPopulateFlag = false;
-
-            //    cmbStationName.SelectedIndex = 0;
-
-            //    cmbStationName_SelectedIndexChanged(sender, e);
-
-            //    //txtStationName.Text = drStationMaster.Table.Rows[0]["StationName"].ToString();
-            //    //txtStationNumber.Text = drStationMaster.Table.Rows[0]["StationNumber"].ToString();
-            //    //txtStationLocation.Text = drStationMaster.Table.Rows[0]["StationLocation"].ToString();
-
-            //    //cmdSaveNewRecord.Enabled = true;
-
-            //    ////cmdSearchCustomer.Enabled = true;
-            //    //txtStationName.Enabled = true;
-            //    //txtStationName.Focus();
-            //}
-            //else
-            //{
-            //    //cmdAddNewRecord_Click(sender, e);
-            //    //cmdSaveNewRecord.Enabled = true;
-            //    //cmdSearchCustomer.Enabled = false;
-            //}
+            PopulateSeatCombo();
         }
 
         private void PopulatePassengerCombo()
         {
-
-            string sql = "SELECT PassengerId,PassengerName FROM PassengerMaster";
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
+            var passengers = new DataTable();
+            using (var adapter = new SqlDataAdapter(
+                "SELECT PassengerId, PassengerName, Age, Address FROM dbo.PassengerMaster ORDER BY PassengerId", GetOpenConnection()))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                adapter.Fill(passengers);
             }
 
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsPopulateGrid, "PassengerDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            PassengerComboPopulateFlag = true;
-            cmbPassengerInfo.DataSource = dsPopulateGrid.Tables["PassengerDetails"];
             cmbPassengerInfo.DisplayMember = "PassengerName";
             cmbPassengerInfo.ValueMember = "PassengerId";
-            PassengerComboPopulateFlag = false;
-
-            cmbPassengerInfo.SelectedIndex = 0;
+            cmbPassengerInfo.DataSource = passengers;
         }
 
-        private void cmdAddPassenger_Click(object sender, EventArgs e)
+        private void PopulateSeatCombo(string preferredSeat = null)
         {
-            frmTrainPassengerInfo frm = new frmTrainPassengerInfo();
-            frm.ShowDialog();
-            PopulatePassengerCombo();
-        }
-
-        private void cmdCloseForm_Click(object sender, EventArgs e)
-        {
-            this.Close();
-        }
-
-        private Boolean ValidateSeatDetails()
-        {
-            if (txtPerSeatBookingAmount.Text.Trim() == "")
+            DataRow booking = SelectedBooking;
+            lblTrainName.Text = booking?["TrainName"].ToString() ?? string.Empty;
+            seats = new DataTable();
+            if (booking != null)
             {
-                using (new BoldMessageBox(this))
+                const string sql = "SELECT SeatNumber, AvailableStatus, PassengerId, ClassType, PerSeatBookingAmount FROM dbo.SeatMaster WHERE ";
+                using (var command = CreateBookingCommand(sql + BookingFilter + " ORDER BY SeatNumber", booking))
+                using (var adapter = new SqlDataAdapter(command))
                 {
-                    MessageBox.Show(this, "The Per Seat Booking Amount cannot be empty.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    cmbSeatNumber.Focus();
-                    return false;
+                    adapter.Fill(seats);
                 }
-
             }
 
-            string input = txtTotalBookedAmount.Text.ToString();
+            var seatNumbers = seats.Rows.Cast<DataRow>().Select(row => (string)row["SeatNumber"])
+                .Concat(Enumerable.Range(1, 20).Select(number => "S" + number))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-            // Use double.TryParse for general numeric checks (handles decimals)
-            if (double.TryParse(input, out double result))
+            bindingSeats = true;
+            try
             {
-                //Console.WriteLine($"Valid number: {result}");
-            }
-            else
-            {
-                using (new BoldMessageBox(this))
+                cmbSeatNumber.DataSource = seatNumbers;
+                if (preferredSeat != null && seatNumbers.Contains(preferredSeat, StringComparer.OrdinalIgnoreCase))
                 {
-                    MessageBox.Show("The Total Booked Amount is invalid.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return false;
+                    cmbSeatNumber.SelectedItem = seatNumbers.First(number => string.Equals(number, preferredSeat, StringComparison.OrdinalIgnoreCase));
                 }
+            }
+            finally
+            {
+                bindingSeats = false;
+            }
+
+            ShowSelectedSeat();
+        }
+
+        private static void SelectOption(ComboBox selector, string value)
+        {
+            string item = selector.Items.Cast<string>().FirstOrDefault(
+                option => string.Equals(option, value, StringComparison.OrdinalIgnoreCase));
+            if (item == null)
+            {
+                selector.Items.Add(value);
+            }
+
+            selector.SelectedItem = item ?? value;
+        }
+
+        private void ShowSelectedSeat()
+        {
+            DataRow seat = SelectedSeat;
+            SelectOption(cmbAvailableStatus, seat?["AvailableStatus"].ToString() ?? "AVAILABLE");
+            SelectOption(cmbClassType, seat?["ClassType"].ToString() ?? "AC");
+            if (seat != null)
+            {
+                cmbPassengerInfo.SelectedValue = seat["PassengerId"];
+            }
+
+            txtPerSeatBookingAmount.Text = (seat == null ? 0m : (decimal)seat["PerSeatBookingAmount"]).ToString("F2");
+            txtTotalBookedAmount.Text = seats.Rows.Cast<DataRow>().Sum(row => (decimal)row["PerSeatBookingAmount"]).ToString("F2");
+
+            DataRow booking = SelectedBooking;
+            bool canSave = booking != null && (bool)booking["CanSave"];
+            cmdSaveNewRecord.Enabled = canSave && BookingId != null;
+            cmdSaveSelected.Enabled = canSave;
+            cmdDeleteSeatBooked.Enabled = seat != null && BookingId == null;
+        }
+
+        private string GenerateSeatXml(DataRow booking, DataRow passenger, decimal amount, decimal total)
+        {
+            int trainId = (int)booking["TrainId"];
+            int stationId = (int)booking["BoardingStationId"];
+            string trainName = booking["TrainName"].ToString();
+            string stationName = booking["BoardingStationName"].ToString();
+
+            var seat = new TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster
+            {
+                TrainId = trainId,
+                SeatNumber = SelectedSeatNumber,
+                AvailabilityStatus = cmbAvailableStatus.Text,
+                ClassType = cmbClassType.Text,
+                PerSeatBookedAmount = (double)amount,
+                TotalBookedAmount = (double)total,
+                objPassenger = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster.PassengerMaster>
+                {
+                    new TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster.PassengerMaster
+                    {
+                        PassengerId = (int)passenger["PassengerId"],
+                        PassengerName = passenger["PassengerName"].ToString(),
+                        Age = passenger["Age"] == DBNull.Value ? 0 : Convert.ToInt32(passenger["Age"]),
+                        Address = passenger["Address"].ToString()
+                    }
+                }
+            };
+
+            var bookingXml = new TrainMaster.StationMaster.ScheduleMaster.BookingMaster
+            {
+                TrainId = trainId,
+                TrainName = trainName,
+                BookingId = booking["BookingId"].ToString(),
+                BoardingStationName = stationName,
+                DestinationStationName = booking["DestinationStationName"].ToString(),
+                BookingStatus = booking["BookingStatus"].ToString(),
+                BookingDate = ((DateTime)booking["BookingDate"]).ToLongDateString(),
+                DateOfJourney = ((DateTime)booking["DateOfJourney"]).ToLongDateString(),
+                TotalBookedAmount = (double)total,
+                objSeat = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster> { seat }
+            };
+            var schedule = new TrainMaster.StationMaster.ScheduleMaster
+            {
+                TrainId = trainId,
+                TrainName = trainName,
+                StationId = stationId,
+                StationName = stationName,
+                objBooking = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster> { bookingXml }
+            };
+            var station = new TrainMaster.StationMaster
+            {
+                StationId = stationId,
+                StationName = stationName,
+                objSchedule = new List<TrainMaster.StationMaster.ScheduleMaster> { schedule }
+            };
+            var train = new TrainMaster
+            {
+                TrainID = trainId,
+                TrainName = trainName,
+                objStation = new List<TrainMaster.StationMaster> { station }
+            };
+
+            var emptyNamespaces = new XmlSerializerNamespaces(new[] { XmlQualifiedName.Empty });
+            var settings = new XmlWriterSettings { OmitXmlDeclaration = true };
+            using (var stream = new StringWriter())
+            {
+                using (var writer = XmlWriter.Create(stream, settings))
+                {
+                    new XmlSerializer(typeof(TrainMaster)).Serialize(writer, train, emptyNamespaces);
+                }
+
+                return stream.ToString();
+            }
+        }
+
+        private decimal GetOtherSeatTotal(DataRow booking, SqlTransaction transaction)
+        {
+            string sql = "SELECT COALESCE(SUM(PerSeatBookingAmount), 0) FROM dbo.SeatMaster WHERE "
+                + BookingFilter + " AND SeatNumber <> @SeatNumber";
+            using (var command = CreateBookingCommand(sql, booking, transaction))
+            {
+                command.Parameters.Add("@SeatNumber", SqlDbType.VarChar, 50).Value = SelectedSeatNumber;
+                return Convert.ToDecimal(command.ExecuteScalar());
+            }
+        }
+
+        private void UpdateBookingTotal(DataRow booking, decimal total, SqlTransaction transaction)
+        {
+            string sql = "UPDATE dbo.SeatMaster SET TotalBookedAmount = @Total WHERE " + BookingFilter
+                + "; UPDATE dbo.TrainBookingInfo SET TotalBookedAmount = @Total WHERE BookingId = @BookingId AND TrainId = @TrainId";
+            using (var command = CreateBookingCommand(sql, booking, transaction))
+            {
+                command.Parameters.Add("@Total", SqlDbType.Money).Value = total;
+                command.ExecuteNonQuery();
+            }
+        }
+
+        private void SaveSeat()
+        {
+            DataRow booking = SelectedBooking;
+            var passenger = (cmbPassengerInfo.SelectedItem as DataRowView)?.Row;
+            if (booking == null || !(bool)booking["CanSave"] || passenger == null || SelectedSeatNumber == null)
+            {
+                throw new InvalidOperationException("Choose a saved or in-progress booking, a seat and a passenger.");
+            }
+
+            if (!decimal.TryParse(txtPerSeatBookingAmount.Text, out decimal amount) || amount < 0)
+            {
+                throw new InvalidOperationException("Enter a valid per-seat amount.");
             }
 
             if (cmbAvailableStatus.Text == "AVAILABLE")
             {
-                using (new BoldMessageBox(this))
+                throw new InvalidOperationException("Choose Booked or Cancelled before saving the seat.");
+            }
+
+            decimal total;
+            using (var transaction = GetOpenConnection().BeginTransaction(IsolationLevel.Serializable))
+            {
+                total = GetOtherSeatTotal(booking, transaction) + amount;
+                string xml = GenerateSeatXml(booking, passenger, amount, total);
+                string sql = @"UPDATE dbo.SeatMaster
+SET AvailableStatus = @Status, PassengerId = @PassengerId, PassengerName = @PassengerName,
+    ClassType = @ClassType, PerSeatBookingAmount = @Fare, TotalBookedAmount = @Total, SeatMasterIdDet = @SeatXml
+WHERE SeatNumber = @SeatNumber AND " + BookingFilter + @";
+IF @@ROWCOUNT = 0
+    INSERT dbo.SeatMaster (SeatNumber, BookingId, TrainId, AvailableStatus, PassengerId, PassengerName,
+                           ClassType, PerSeatBookingAmount, TotalBookedAmount, SeatMasterIdDet)
+    VALUES (@SeatNumber, @BookingId, @TrainId, @Status, @PassengerId, @PassengerName, @ClassType, @Fare, @Total, @SeatXml);";
+                using (var command = CreateBookingCommand(sql, booking, transaction))
                 {
-                    MessageBox.Show(this, "Change the availability status to Cancelled or Booked before saving the Seat Details.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    cmbSeatNumber.Focus();
-                    return false;
+                    command.Parameters.Add("@SeatNumber", SqlDbType.VarChar, 50).Value = SelectedSeatNumber;
+                    command.Parameters.Add("@Status", SqlDbType.VarChar, -1).Value = cmbAvailableStatus.Text;
+                    command.Parameters.Add("@PassengerId", SqlDbType.Int).Value = passenger["PassengerId"];
+                    command.Parameters.Add("@PassengerName", SqlDbType.VarChar, 50).Value = passenger["PassengerName"];
+                    command.Parameters.Add("@ClassType", SqlDbType.VarChar, 50).Value = cmbClassType.Text;
+                    command.Parameters.Add("@Fare", SqlDbType.Money).Value = amount;
+                    command.Parameters.Add("@Total", SqlDbType.Money).Value = total;
+                    command.Parameters.Add("@SeatXml", SqlDbType.Xml).Value = xml;
+                    command.ExecuteNonQuery();
                 }
 
+                UpdateBookingTotal(booking, total, transaction);
+                transaction.Commit();
             }
 
-            return true;
+            PopulateSeatCombo(SelectedSeatNumber);
         }
 
-        private string GenerateXML(int RowIndex)
+        private void DeleteSeat()
         {
-            TrainMaster objTrain = new TrainMaster();
-            objTrain.TrainID = TrainId;
-            objTrain.TrainName = TrainInfo;
-
-            TrainMaster.StationMaster objTrainStation = new TrainMaster.StationMaster();
-            objTrainStation.StationId = BoardingStationId;
-            objTrainStation.StationName = BoardingStationName;
-
-            TrainMaster.StationMaster.ScheduleMaster objTrainStationSchedule = new TrainMaster.StationMaster.ScheduleMaster();
-            objTrainStationSchedule.StationId = BoardingStationId;
-            objTrainStationSchedule.StationName = BoardingStationName;
-
-            TrainMaster.StationMaster.ScheduleMaster.BookingMaster objTrainStationScheduleBooking = new TrainMaster.StationMaster.ScheduleMaster.BookingMaster();
-
-            objTrainStationScheduleBooking.BookingId = BookingId;
-
-            objTrainStationScheduleBooking.BookingDate = BookingDate.ToLongDateString();
-
-            objTrainStationScheduleBooking.DateOfJourney = DateOfJourney.ToLongDateString();
-
-            objTrainStationScheduleBooking.TrainName = TrainInfo;
-
-            objTrainStationScheduleBooking.TrainId = TrainId;
-
-            objTrainStationScheduleBooking.BookingStatus = BookingStatus.ToString();
-
-            objTrainStationScheduleBooking.BoardingStationName = BoardingStationName.ToString();
-
-            objTrainStationScheduleBooking.DestinationStationName = DestinationStationName.ToString();
-
-            //objTrainStationScheduleBooking.per
-
-            objTrainStationScheduleBooking.TotalBookedAmount = Convert.ToDouble(txtTotalBookedAmount.Text.ToString());
-
-            objTrain.objStation = new List<TrainMaster.StationMaster>();
-
-            objTrain.objStation.Add(objTrainStation);
-
-            objTrain.objStation[0].objSchedule = new List<TrainMaster.StationMaster.ScheduleMaster>();
-
-            objTrain.objStation[0].objSchedule.Add(objTrainStationSchedule);
-
-            objTrain.objStation[0].objSchedule[0].TrainId = TrainId;
-
-            objTrain.objStation[0].objSchedule[0].TrainName = TrainInfo.ToString();
-
-            objTrain.objStation[0].objSchedule[0].objBooking = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster>();
-
-            objTrain.objStation[0].objSchedule[0].objBooking.Add(objTrainStationScheduleBooking);
-
-            TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster objSeatMaster = new TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster();
-
-            objSeatMaster.SeatNumber = cmbSeatNumber.Text.ToString();
-            objSeatMaster.TrainId = TrainId;
-            objSeatMaster.SeatId = Convert.ToInt32(cmbSeatNumber.SelectedValue);
-            objSeatMaster.AvailabilityStatus = cmbAvailableStatus.Text.ToString();
-            objSeatMaster.ClassType = cmbClassType.Text.ToString();
-            objSeatMaster.PerSeatBookedAmount = Convert.ToDouble(txtPerSeatBookingAmount.Text.ToString());
-            objSeatMaster.TotalBookedAmount = Convert.ToDouble(txtTotalBookedAmount.Text.ToString());
-
-            objTrain.objStation[0].objSchedule[0].objBooking[0].objSeat = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster>();
-
-            objTrain.objStation[0].objSchedule[0].objBooking[0].objSeat.Add(objSeatMaster);
-
-            TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster.PassengerMaster objPassengerMaster = new TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster.PassengerMaster();
-            objPassengerMaster.PassengerId = Convert.ToInt32(cmbPassengerInfo.SelectedValue);
-            objPassengerMaster.PassengerName = cmbPassengerInfo.Text.ToString();
-
-            string sql = "SELECT * FROM PassengerMaster where PassengerId = " + Convert.ToInt32(cmbPassengerInfo.SelectedValue) + "";
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
+            DataRow booking = SelectedBooking;
+            if (booking == null || SelectedSeat == null)
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                throw new InvalidOperationException("Choose a saved seat to delete.");
             }
 
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsPopulateGrid, "PassengerDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-            objPassengerMaster.Age = Convert.ToInt32(dsPopulateGrid.Tables[0].Rows[0]["Age"]);
-            objPassengerMaster.Address = dsPopulateGrid.Tables[0].Rows[0]["Address"].ToString();
-
-            objTrain.objStation[0].objSchedule[0].objBooking[0].objSeat[0].objPassenger = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster.PassengerMaster>();
-
-            objTrain.objStation[0].objSchedule[0].objBooking[0].objSeat[0].objPassenger.Add(objPassengerMaster);
-
-            var emptyNamespaces = new XmlSerializerNamespaces(new[] { XmlQualifiedName.Empty });
-
-            var settings = new XmlWriterSettings()
+            using (var transaction = GetOpenConnection().BeginTransaction(IsolationLevel.Serializable))
             {
-                OmitXmlDeclaration = true,
-            };
+                decimal total = GetOtherSeatTotal(booking, transaction);
+                using (var command = CreateBookingCommand(
+                    "DELETE dbo.SeatMaster WHERE SeatNumber = @SeatNumber AND " + BookingFilter + "; SELECT @@ROWCOUNT",
+                    booking, transaction))
+                {
+                    command.Parameters.Add("@SeatNumber", SqlDbType.VarChar, 50).Value = SelectedSeatNumber;
+                    if (Convert.ToInt32(command.ExecuteScalar()) != 1)
+                    {
+                        throw new InvalidOperationException("The selected seat no longer exists.");
+                    }
+                }
 
-            string xml;
-            using (var stream = new StringWriter())
-            using (var writer = XmlWriter.Create(stream, settings))
-            {
-                var serializerOld = new XmlSerializer(objTrain.GetType());
-                serializerOld.Serialize(writer, objTrain, emptyNamespaces);
-                xml = stream.ToString();
+                UpdateBookingTotal(booking, total, transaction);
+                transaction.Commit();
             }
 
-            return xml;
-        }
-        private Boolean SaveSeatDetails()
-        {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string DeleteSQL = "";
-            SqlTransaction transaction;
-
-            //StationIdGenerated = FetchMaxStationIdGenerated();
-
-            string SeatIdXML = GenerateXML(1);
-
-            //  SELECT[SeatId]
-            //,[AvailableStatus]
-            //,[PassengerId]
-            //,[PassengerName]
-            //,[SeatNumber]
-            //,[ClasssType]
-            //,[PerSeatBookingAmount]
-            //,[BookingId]
-            //,[SeatMasterIdDet]
-
-            DeleteSQL = "Delete from SeatMaster where BookingId = '" + BookingId + "' and SeatId = '" + cmbSeatNumber.SelectedValue.ToString() + "'";
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            //transaction = connSQL.BeginTransaction();
-
-            using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
-            {
-                cmd.ExecuteNonQuery();
-                //transaction.Commit();
-            }
-
-            InsertSQL = "Insert into SeatMaster (TrainId,BookingId,SeatId,AvailableStatus,PassengerId,PassengerName,SeatNumber,ClassType,PerSeatBookingAmount,TotalBookedAmount,SeatMasterIdDet) values (";
-            InsertSQL = InsertSQL + TrainId + ",'" + BookingId + "'," + cmbSeatNumber.SelectedValue.ToString() + ",'" + cmbAvailableStatus.Text.ToString() + "'," + Convert.ToInt32(cmbPassengerInfo.SelectedValue) + ",'" + cmbPassengerInfo.Text.ToString() + "','" + cmbSeatNumber.Text.ToString() + "','" + cmbClassType.Text.ToString() + "'," + Convert.ToDouble(txtPerSeatBookingAmount.Text.ToString()) + "," + Convert.ToDouble(txtPerSeatBookingAmount.Text.ToString()) + ",'" + SeatIdXML + "')";
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-            using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL))
-            {
-                cmd.ExecuteNonQuery();
-            }
-
-            UpdateSQL = "Update TrainBookingInfo set TotalBookedAmount = " + Convert.ToDouble(txtTotalBookedAmount.Text.ToString()) + " where BookingId = '" + BookingId.ToString() + "'";
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(UpdateSQL, connSQL))
-            {
-                cmd.ExecuteNonQuery();
-            }
-
-            return true;
+            PopulateSeatCombo(SelectedSeatNumber);
         }
 
-        private Boolean SaveExistingSeatDetails()
+        private void SaveSelectedSeat()
         {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string DeleteSQL = "";
-            SqlTransaction transaction;
-
-            //StationIdGenerated = FetchMaxStationIdGenerated();
-
-            string SeatIdXML = GenerateXML(1);
-
-            //  SELECT[SeatId]
-            //,[AvailableStatus]
-            //,[PassengerId]
-            //,[PassengerName]
-            //,[SeatNumber]
-            //,[ClasssType]
-            //,[PerSeatBookingAmount]
-            //,[BookingId]
-            //,[SeatMasterIdDet]
-
-            DeleteSQL = "Delete from SeatMaster where BookingId = '" + cmbBookingId.Text.ToString() + "' and SeatId = '" + cmbSeatNumber.SelectedValue.ToString() + "'";
-
-            if (connSQL.State == ConnectionState.Closed)
+            try
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                SaveSeat();
+                MessageBox.Show(this, "Seat details saved.", "Seat Details");
             }
-
-            //transaction = connSQL.BeginTransaction();
-
-            using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
+            catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException || ex is OverflowException)
             {
-                cmd.ExecuteNonQuery();
-                //transaction.Commit();
+                MessageBox.Show(this, ex.Message, "Seat could not be saved", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-
-            InsertSQL = "Insert into SeatMaster (TrainId,BookingId,SeatId,AvailableStatus,PassengerId,PassengerName,SeatNumber,ClassType,PerSeatBookingAmount,TotalBookedAmount,SeatMasterIdDet) values (";
-            InsertSQL = InsertSQL + TrainId + ",'" + cmbBookingId.Text.ToString() + "'," + cmbSeatNumber.SelectedValue.ToString() + ",'" + cmbAvailableStatus.Text.ToString() + "'," + Convert.ToInt32(cmbPassengerInfo.SelectedValue) + ",'" + cmbPassengerInfo.Text.ToString() + "','" + cmbSeatNumber.Text.ToString() + "','" + cmbClassType.Text.ToString() + "'," + Convert.ToDouble(txtPerSeatBookingAmount.Text.ToString()) + "," + Convert.ToDouble(txtTotalBookedAmount.Text) + ",'" + SeatIdXML + "')";
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL))
-            {
-                cmd.ExecuteNonQuery();
-            }
-
-            UpdateSQL = "Update TrainBookingInfo set TotalBookedAmount = " + Convert.ToDouble(txtTotalBookedAmount.Text.ToString()) + " where BookingId = '" + cmbBookingId.Text.ToString() + "'";
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(UpdateSQL, connSQL))
-            {
-                cmd.ExecuteNonQuery();
-            }
-
-            return true;
         }
 
         private void cmdSaveNewRecord_Click(object sender, EventArgs e)
         {
-            if (ValidateSeatDetails() == true)
+            SaveSelectedSeat();
+        }
+
+        private void cmdSaveSelected_Click(object sender, EventArgs e)
+        {
+            SaveSelectedSeat();
+        }
+
+        private void cmdDeleteSeatBooked_Click(object sender, EventArgs e)
+        {
+            if (MessageBox.Show(this, "Delete the selected seat?", "Seat Details",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             {
-                  SaveSeatDetails();
+                return;
+            }
 
-            //    RepopulateFlag = true;
-            //    StationComboPopulateFlag = true;
-            //    RepopulateSavedValues();
-            //    AssignValuesToAllControls();
-            //    RepopulateFlag = false;
-            //    cmdAddNewRecord.Enabled = true;
-            //    cmdCancelNewRecord.Enabled = false;
-            //    cmdSaveNewRecord.Enabled = true;
-            //    cmdFirstRecord.Enabled = true;
-            //    cmdLastRecord.Enabled = true;
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show(this, "The Seat Details are saved Successfully.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    cmbSeatNumber.Focus();
-                }
-
+            try
+            {
+                DeleteSeat();
+            }
+            catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
+            {
+                MessageBox.Show(this, ex.Message, "Seat could not be deleted", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void cmdLastRecord_Click(object sender, EventArgs e)
+        private void cmbSeatNumber_SelectedIndexChanged(object sender, EventArgs e)
         {
-            cmbBookingId.SelectedIndex = cmbBookingId.Items.Count - 1;
-            cmdNextRecord.Enabled = false;
-            cmdPrevRecord.Enabled = true;
+            if (!bindingSeats)
+            {
+                ShowSelectedSeat();
+            }
         }
 
-        private void cmdAddNewRecord_Click(object sender, EventArgs e)
+        private void cmbBookingId_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (!bindingSeats)
+            {
+                PopulateSeatCombo();
+            }
+        }
 
+        private void frmSeatMaster_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            BookingId = null;
+            connection?.Dispose();
+        }
+
+        private void cmdSaveNewRecord_EnabledChanged(object sender, EventArgs e)
+        {
+            if (cmdSaveNewRecord.Enabled == false)
+            {
+                // Set the background color to red
+                cmdSaveNewRecord.BackColor = System.Drawing.Color.MistyRose;
+            }
+            else
+            {
+                // Set the background color to a default or different color when enabled
+                cmdSaveNewRecord.BackColor = System.Drawing.Color.LightBlue; // Or any other default color
+            }
         }
 
         private void cmdFirstRecord_Click(object sender, EventArgs e)
         {
-            cmbBookingId.SelectedIndex = 0;
+            cmbBookingId.SelectedIndex = cmbBookingId.Items.Count == 0 ? -1 : 0;
             cmdPrevRecord.Enabled = false;
             cmdNextRecord.Enabled = true;
         }
@@ -618,6 +490,13 @@ namespace projRailwayReservation
             cmdLastRecord.Enabled = true;
         }
 
+        private void cmdLastRecord_Click(object sender, EventArgs e)
+        {
+            cmbBookingId.SelectedIndex = cmbBookingId.Items.Count - 1;
+            cmdNextRecord.Enabled = false;
+            cmdPrevRecord.Enabled = true;
+        }
+
         private void cmdPrevRecord_Click(object sender, EventArgs e)
         {
             if (cmbBookingId.Items.Count > 1 && cmbBookingId.SelectedIndex > 0)
@@ -635,133 +514,17 @@ namespace projRailwayReservation
             cmdLastRecord.Enabled = true;
         }
 
-        private void cmbAvailableStatus_SelectedIndexChanged(object sender, EventArgs e)
+        private void cmdAddPassenger_Click(object sender, EventArgs e)
         {
-            
-
+            frmTrainPassengerInfo frm = new frmTrainPassengerInfo();
+            frm.ShowDialog();
+            PopulatePassengerCombo();
+            ShowSelectedSeat();
         }
 
-        private void cmdSaveNewRecord_EnabledChanged(object sender, EventArgs e)
+        private void cmdCloseForm_Click(object sender, EventArgs e)
         {
-            if (cmdSaveNewRecord.Enabled == false)
-            {
-                // Set the background color to red
-                cmdSaveNewRecord.BackColor = System.Drawing.Color.MistyRose;
-            }
-            else
-            {
-                // Set the background color to a default or different color when enabled
-                cmdSaveNewRecord.BackColor = System.Drawing.Color.LightBlue; // Or any other default color
-            }
-        }
-
-        private void cmbSeatNumber_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (SeatComboPopulateFlag == true)
-            {
-                return;
-            }
-
-            string selectedValue = ((KeyValuePair<string, string>)cmbSeatNumber.SelectedItem).Value;
-
-            String sql = "select AvailableStatus,PerSeatBookingAmount,TotalBookedAmount from SeatMaster where SeatNumber = '" + selectedValue.ToString() + "' and BookingId = '" + cmbBookingId.SelectedValue.ToString() + "'";
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsPopulateGrid, "PassengerDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            if (dsPopulateGrid.Tables[0].Rows.Count > 0)
-            {
-                cmbAvailableStatus.Text = dsPopulateGrid.Tables[0].Rows[0]["AvailableStatus"].ToString();
-            }
-            else
-            {
-                cmbAvailableStatus.Text = "AVAILABLE";
-            }
-
-            if (dsPopulateGrid.Tables[0].Rows.Count > 0)
-            {
-
-                txtPerSeatBookingAmount.Text = dsPopulateGrid.Tables[0].Rows[0]["PerSeatBookingAmount"].ToString();
-                //txtTotalBookedAmount.Text = dsPopulateGrid.Tables[0].Rows[0]["TotalBookedAmount"].ToString();
-
-                sql = "select AvailableStatus,PerSeatBookingAmount from SeatMaster where BookingId = '" + cmbBookingId.SelectedValue.ToString() + "'";
-
-                dsPopulateGrid = new DataSet();
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                SqlDataAdapter dadapter2 = new SqlDataAdapter(sql, connSQL);
-
-                dadapter.Fill(dsPopulateGrid, "PassengerDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-                double TotalBookingAmount = 0.00;
-
-                if (dsPopulateGrid.Tables[0].Rows.Count > 0)
-                {
-                    for (int i = 0; i < dsPopulateGrid.Tables[0].Rows.Count; i++)
-                    {
-                        TotalBookingAmount = TotalBookingAmount + Convert.ToDouble(dsPopulateGrid.Tables[0].Rows[0]["PerSeatBookingAmount"].ToString());
-                    }
-                }
-
-                txtTotalBookedAmount.Text = TotalBookingAmount.ToString();
-            }
-            else
-            {
-                txtTotalBookedAmount.Text = "0.00";
-                txtPerSeatBookingAmount.Text = "0.00";
-            }
-        }
-
-        private void cmbBookingId_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (BookingComboPopulateFlag == true)
-            {
-                return;
-            }
-
-            string selectedValue = ((KeyValuePair<string, string>)cmbSeatNumber.SelectedItem).Value;
-
-            String sql = "select AvailableStatus,PerSeatBookingAmount,TotalBookedAmount from SeatMaster where SeatNumber = '" + selectedValue.ToString() + "' and BookingId = '" + cmbBookingId.SelectedValue.ToString() + "'";
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsPopulateGrid, "PassengerDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            if (dsPopulateGrid.Tables[0].Rows.Count > 0)
-            {
-                cmbAvailableStatus.Text = dsPopulateGrid.Tables[0].Rows[0]["AvailableStatus"].ToString();
-                txtPerSeatBookingAmount.Text = dsPopulateGrid.Tables[0].Rows[0]["PerSeatBookingAmount"].ToString();
-                txtTotalBookedAmount.Text = dsPopulateGrid.Tables[0].Rows[0]["TotalBookedAmount"].ToString();
-            }
-            else
-            {
-                cmbAvailableStatus.Text = "AVAILABLE";
-                txtPerSeatBookingAmount.Text = "0.00";
-                txtTotalBookedAmount.Text = "0.00";
-            }
-
+            this.Close();
         }
 
         private void cmbPassengerInfo_SelectedIndexChanged(object sender, EventArgs e)
@@ -769,65 +532,10 @@ namespace projRailwayReservation
 
         }
 
-        private void lnkBookingId_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void cmbAvailableStatus_SelectedIndexChanged(object sender, EventArgs e)
         {
-            Close();
-        }
 
-        private void frmSeatMaster_FormClosed(object sender, FormClosedEventArgs e)
-        {
-            BookingId = null;
-        }
 
-        private void cmdSaveSelected_Click(object sender, EventArgs e)
-        {
-            if (ValidateSeatDetails() == true)
-            {
-                SaveExistingSeatDetails();
-
-                string sql = "select AvailableStatus,PerSeatBookingAmount from SeatMaster where BookingId = '" + cmbBookingId.SelectedValue.ToString() + "'";
-
-                dsPopulateGrid = new DataSet();
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-                dadapter.Fill(dsPopulateGrid, "BookingDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-                double TotalBookingAmount = 0.00;
-
-                if (dsPopulateGrid.Tables[0].Rows.Count > 0)
-                {
-                    for (int i = 0; i < dsPopulateGrid.Tables[0].Rows.Count; i++)
-                    {
-                        TotalBookingAmount = TotalBookingAmount + Convert.ToDouble(dsPopulateGrid.Tables[0].Rows[0]["PerSeatBookingAmount"].ToString());
-                    }
-                }
-
-                txtTotalBookedAmount.Text = TotalBookingAmount.ToString();
-
-                //    RepopulateFlag = true;
-                //    StationComboPopulateFlag = true;
-                //    RepopulateSavedValues();
-                //    AssignValuesToAllControls();
-                //    RepopulateFlag = false;
-                //    cmdAddNewRecord.Enabled = true;
-                //    cmdCancelNewRecord.Enabled = false;
-                //    cmdSaveNewRecord.Enabled = true;
-                //    cmdFirstRecord.Enabled = true;
-                //    cmdLastRecord.Enabled = true;
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show(this, "The Seat Details are saved Successfully.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    cmbSeatNumber.Focus();
-                }
-
-            }
         }
 
         private void cmdSaveSelected_EnabledChanged(object sender, EventArgs e)
@@ -844,65 +552,6 @@ namespace projRailwayReservation
             }
         }
 
-        private void cmdDeleteSeatBooked_Click(object sender, EventArgs e)
-        {
-
-            using (new BoldMessageBox(this))
-            {
-                if (MessageBox.Show("Are you sure to Delete the Selected Record ?", "Confirmation", MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2) == DialogResult.Yes)
-                {
-                    string DeleteSQL = "Delete from SeatMaster where BookingId = '" + cmbBookingId.Text.ToString() + "' and SeatId = '" + cmbSeatNumber.SelectedValue.ToString() + "'";
-
-                    if (connSQL.State == ConnectionState.Closed)
-                    {
-                        connSQL = objConn.ConnectSQL();
-                        connSQL.Open();
-                    }
-
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                    }
-
-                    string sql = "select AvailableStatus,PerSeatBookingAmount from SeatMaster where BookingId = '" + cmbBookingId.SelectedValue.ToString() + "'";
-
-                    dsPopulateGrid = new DataSet();
-
-                    if (connSQL.State == ConnectionState.Closed)
-                    {
-                        connSQL = objConn.ConnectSQL();
-                        connSQL.Open();
-                    }
-
-                    SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-                    dadapter.Fill(dsPopulateGrid, "BookingDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-                    double TotalBookingAmount = 0.00;
-
-                    if (dsPopulateGrid.Tables[0].Rows.Count > 0)
-                    {
-                        for (int i = 0; i < dsPopulateGrid.Tables[0].Rows.Count; i++)
-                        {
-                            TotalBookingAmount = TotalBookingAmount + Convert.ToDouble(dsPopulateGrid.Tables[0].Rows[0]["PerSeatBookingAmount"].ToString());
-                        }
-                    }
-
-                    txtTotalBookedAmount.Text = TotalBookingAmount.ToString();
-
-                    using (new BoldMessageBox(this))
-                    {
-                        MessageBox.Show(this, "The Seat Details are Deleted Successfully.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        cmbSeatNumber.Focus();
-                    }
-
-                    cmbBookingId_SelectedIndexChanged(sender, e);
-
-                }
-            }
-
-        }
-
         private void cmdDeleteSeatBooked_EnabledChanged(object sender, EventArgs e)
         {
             if (cmdDeleteSeatBooked.Enabled == false)
@@ -915,6 +564,11 @@ namespace projRailwayReservation
                 // Set the background color to a default or different color when enabled
                 cmdDeleteSeatBooked.BackColor = System.Drawing.Color.LightBlue; // Or any other default color
             }
+        }
+
+        private void lnkBookingId_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            Close();
         }
     }
 }

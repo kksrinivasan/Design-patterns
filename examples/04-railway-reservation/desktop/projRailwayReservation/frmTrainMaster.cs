@@ -100,7 +100,6 @@ namespace projRailwayReservation
 
             objSeatMaster.SeatNumber = "S1";
             objSeatMaster.TrainId = 1;
-            objSeatMaster.SeatId = 1;
             objSeatMaster.AvailabilityStatus = "Available";
             objSeatMaster.ClassType = "First Class";
 

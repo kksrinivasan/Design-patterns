@@ -9,7 +9,6 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 CREATE TABLE [dbo].[SeatMaster](
-	[SeatId] [int] NOT NULL,
 	[AvailableStatus] [varchar](max) NOT NULL,
 	[PassengerId] [int] NOT NULL,
 	[PassengerName] [varchar](50) NOT NULL,

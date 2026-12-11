@@ -160,7 +160,6 @@ namespace projRailwayReservation.Models
                     public List<SeatMaster> objSeat;
                     public class SeatMaster
                     {
-                        public int SeatId;
                         public int TrainId;
                         public string SeatNumber;
                         public string ClassType;

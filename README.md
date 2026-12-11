@@ -43,6 +43,7 @@ For example, to run **Student Enrollment on the desktop**, execute `examples/01-
   - Shakthi Astrology uses `COMPANION_SHAKTHIJOTHIDAM_CONNECTION_STRING`.
   - Railway Reservation uses `COMPANION_RAILWAYRESERVATION_CONNECTION_STRING`.
 - **Railway email sample.** The author’s [email form source files](examples/04-railway-reservation/desktop/email-sample) can be studied separately. They sit outside the Railway desktop app. The sample reads its password from `COMPANION_RAILWAY_SMTP_PASSWORD` using the shared configuration helper.
+- **Railway database upgrade.** If you already set up Railway from an older download, run the current Railway database script again. It preserves bookings and makes the old numeric seat ID optional so the app can use the seat number.
 - **Railway desktop booking.** Creating a new booking can fail with the supplied sample ID `BOOK-001`. The current booking code expects a letter followed by digits.
 - **Report files.** The default folder is `Documents\DesignPatternsUsingCSharp\Output`. Set `COMPANION_OUTPUT_DIR` to choose another folder.
 - **Shakthi Astrology SMS.** To try the optional Textlocal feature, set `COMPANION_SHAKTHI_SMS_API_KEY` to your own key on your computer. Keep it out of source code and Git.

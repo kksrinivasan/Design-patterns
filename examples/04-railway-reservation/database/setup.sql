@@ -109,7 +109,6 @@ IF OBJECT_ID(N'dbo.SeatMaster', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.SeatMaster
     (
-        SeatId int NOT NULL,
         AvailableStatus varchar(max) NOT NULL,
         PassengerId int NOT NULL,
         PassengerName varchar(50) NOT NULL,
@@ -123,6 +122,12 @@ BEGIN
         CONSTRAINT PK_SeatMaster PRIMARY KEY (SeatNumber, BookingId)
     );
 END;
+GO
+
+-- Preserve historical seat identifiers on existing installations. New saves use SeatNumber.
+IF EXISTS (SELECT 1 FROM sys.columns
+           WHERE object_id = OBJECT_ID(N'dbo.SeatMaster') AND name = N'SeatId' AND is_nullable = 0)
+    ALTER TABLE dbo.SeatMaster ALTER COLUMN SeatId int NULL;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.StationMaster WHERE StationId = 1)
@@ -150,7 +155,10 @@ IF NOT EXISTS (SELECT 1 FROM dbo.TrainBookingInfo WHERE TrainId = 1 AND BookingI
     INSERT dbo.TrainBookingInfo VALUES (1, 'BOOK-001', 'Companion Express', 'Dublin Central', 'Cork Central', 1, 'Sam Rowan', 'Confirmed', DATEADD(day, 7, CAST(GETDATE() AS date)), CAST(GETDATE() AS date), 35.00, N'<Booking><Id>BOOK-001</Id></Booking>');
 
 IF NOT EXISTS (SELECT 1 FROM dbo.SeatMaster WHERE SeatNumber = 'A1' AND BookingId = 'BOOK-001')
-    INSERT dbo.SeatMaster VALUES (1, 'Booked', 1, 'Sam Rowan', 'A1', 'Standard', 35.00, 'BOOK-001', N'<Seat><Number>A1</Number></Seat>', 35.00, 1);
+    INSERT dbo.SeatMaster
+        (AvailableStatus, PassengerId, PassengerName, SeatNumber, ClassType, PerSeatBookingAmount,
+         BookingId, SeatMasterIdDet, TotalBookedAmount, TrainId)
+    VALUES ('Booked', 1, 'Sam Rowan', 'A1', 'Standard', 35.00, 'BOOK-001', N'<Seat><Number>A1</Number></Seat>', 35.00, 1);
 GO
 
 PRINT 'RailwaysReservationSystem is ready.';
