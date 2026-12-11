@@ -143,27 +143,6 @@ Confirm-Finding 'Railway sorts booking IDs as plain text' {
     "SQL picks $highest above B10, so incrementing that choice produces B10 again."
 }
 
-Confirm-Finding 'Archive seat save missing a required field' {
-    $number = Read-Db 'RAILWAYRESERVATION' @'
-BEGIN TRANSACTION;
-SELECT TOP (1) * INTO #ReviewSeat FROM dbo.SeatMaster;
-DELETE FROM dbo.SeatMaster WHERE SeatId IN (SELECT SeatId FROM #ReviewSeat);
-BEGIN TRY
-    INSERT dbo.SeatMaster
-        (TrainId, BookingId, SeatNumber, AvailableStatus, PassengerId, PassengerName, ClassType, PerSeatBookingAmount, TotalBookedAmount, SeatMasterIdDet)
-    SELECT TrainId, BookingId, SeatNumber, AvailableStatus, PassengerId, PassengerName, ClassType, PerSeatBookingAmount, TotalBookedAmount, SeatMasterIdDet
-    FROM #ReviewSeat;
-    SELECT 0;
-END TRY
-BEGIN CATCH
-    SELECT ERROR_NUMBER();
-END CATCH;
-ROLLBACK TRANSACTION;
-'@
-    Assert-True ($number -eq 515) "Expected missing SeatId error 515, got $number"
-    "Using the archive's insert columns, SQL Server refused the seat replacement (error $number)."
-}
-
 Confirm-Finding 'Archive availability reads a cancelled seat as occupied' {
     $found = Read-Db 'RAILWAYRESERVATION' @'
 BEGIN TRANSACTION;
@@ -188,25 +167,6 @@ ROLLBACK TRANSACTION;
 '@
     Assert-True ($affected -eq 2) "Expected 2 matching rows, got $affected"
     'A deletion by booking number alone matched two trains. The test rolled back both deletions.'
-}
-
-Confirm-Finding 'Railway demo seat not in the chooser' {
-    $sample = Read-Db 'RAILWAYRESERVATION' 'SELECT TOP (1) SeatNumber FROM dbo.SeatMaster'
-    $source = Get-Content -Raw 'examples/04-railway-reservation/desktop/projRailwayReservation/frmSeatMaster.cs'
-    $choices = @([regex]::Matches($source, 'new KeyValuePair<string, string>\("\d+", "(S\d+)"\)') | ForEach-Object { $_.Groups[1].Value })
-    Assert-True ($choices.Count -eq 20 -and $choices -notcontains $sample) "Unexpected sample or dropdown: $sample ($($choices.Count) choices)"
-    "SQL Server sample is $sample, while the seat chooser code offers $($choices[0])-$($choices[-1])."
-}
-
-Confirm-Finding 'Railway fare total repeats the first price' {
-    $source = Get-Content -Raw 'examples/04-railway-reservation/desktop/projRailwayReservation/frmSeatMaster.cs'
-    $index = [regex]::Match($source, 'TotalBookingAmount = TotalBookingAmount \+ Convert.ToDouble\(dsPopulateGrid.Tables\[0\].Rows\[(\d+)\]')
-    Assert-True ($index.Success) 'Published fare calculation could not be located.'
-    $fares = @(20, 30)
-    $actual = 0
-    for ($i = 0; $i -lt $fares.Count; $i++) { $actual += $fares[[int]$index.Groups[1].Value] }
-    Assert-True ($actual -eq 40) "Unexpected result: $actual"
-    "The published row index yields $actual from fares 20 and 30, which sum to 50."
 }
 
 Confirm-Finding 'Railway desktop date strings cannot match' {

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  BUYER_COMMIT: bc51f0e8d39e56254aea065fa81d8399f6f94349
+  BUYER_COMMIT: 3e762bc1e1b37e678251088b7f7b95fffdba62f6
 
 jobs:
   buyer-zip:
@@ -225,7 +225,7 @@ jobs:
         if: always() && steps.database.outcome == 'success'
         shell: powershell
         run: .\.github\scripts\check-reader-findings.ps1 -Part Bach
-      - name: Open Student Enrollment Master in its own Windows process
+      - name: Verify the seat number upgrade and live seat edits
         if: always() && steps.database.outcome == 'success'
         shell: powershell
-        run: .\.github\scripts\check-reader-findings.ps1 -Part Student
+        run: .\.github\scripts\check-seat-number-upgrade.ps1
