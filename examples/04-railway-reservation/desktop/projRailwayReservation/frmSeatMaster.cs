@@ -133,6 +133,8 @@ namespace projRailwayReservation
         }
         private void frmSeatMaster_Load(object sender, EventArgs e)
         {
+            lblTrainName.Text = BookingId == null ? string.Empty : TrainInfo;
+
             if (connSQL.State == ConnectionState.Closed)
             {
                 connSQL = objConn.ConnectSQL();
@@ -141,13 +143,13 @@ namespace projRailwayReservation
 
             if (BookingId == null)
             {
-                lblBookingId.Text = "";
+                lnkBookingId.Text = "";
                 cmdSaveNewRecord.Enabled = false;
                 cmdSaveSelected.Enabled = false;
             }
             else
             {
-                lblBookingId.Text = BookingId.ToString();
+                lnkBookingId.Text = BookingId.ToString();
                 cmdDeleteSeatBooked.Enabled = false;
             }
 
@@ -765,6 +767,11 @@ namespace projRailwayReservation
         private void cmbPassengerInfo_SelectedIndexChanged(object sender, EventArgs e)
         {
 
+        }
+
+        private void lnkBookingId_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            Close();
         }
 
         private void frmSeatMaster_FormClosed(object sender, FormClosedEventArgs e)

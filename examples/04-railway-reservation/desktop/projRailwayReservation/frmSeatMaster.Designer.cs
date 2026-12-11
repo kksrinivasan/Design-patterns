@@ -44,7 +44,6 @@
             this.cmdAddPassenger = new System.Windows.Forms.Button();
             this.cmdCloseForm = new System.Windows.Forms.Button();
             this.cmbBookingId = new System.Windows.Forms.ComboBox();
-            this.lblBookingId = new System.Windows.Forms.Label();
             this.cmbPassengerInfo = new System.Windows.Forms.ComboBox();
             this.cmbAvailableStatus = new System.Windows.Forms.ComboBox();
             this.cmbSeatNumber = new System.Windows.Forms.ComboBox();
@@ -53,6 +52,8 @@
             this.label9 = new System.Windows.Forms.Label();
             this.txtTotalBookedAmount = new System.Windows.Forms.TextBox();
             this.cmdDeleteSeatBooked = new System.Windows.Forms.Button();
+            this.lnkBookingId = new System.Windows.Forms.LinkLabel();
+            this.lblTrainName = new System.Windows.Forms.Label();
             this.pnlScroll.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -60,7 +61,7 @@
             // 
             this.label2.AutoSize = true;
             this.label2.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label2.Location = new System.Drawing.Point(59, 65);
+            this.label2.Location = new System.Drawing.Point(59, 106);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(97, 20);
             this.label2.TabIndex = 129;
@@ -80,7 +81,7 @@
             // 
             this.label4.AutoSize = true;
             this.label4.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label4.Location = new System.Drawing.Point(45, 105);
+            this.label4.Location = new System.Drawing.Point(45, 146);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(118, 20);
             this.label4.TabIndex = 133;
@@ -100,7 +101,7 @@
             // 
             this.label6.AutoSize = true;
             this.label6.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label6.Location = new System.Drawing.Point(16, 151);
+            this.label6.Location = new System.Drawing.Point(16, 192);
             this.label6.Name = "label6";
             this.label6.Size = new System.Drawing.Size(145, 20);
             this.label6.TabIndex = 137;
@@ -247,23 +248,12 @@
             this.cmbBookingId.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbBookingId.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.cmbBookingId.FormattingEnabled = true;
-            this.cmbBookingId.Location = new System.Drawing.Point(203, 61);
+            this.cmbBookingId.Location = new System.Drawing.Point(203, 102);
             this.cmbBookingId.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.cmbBookingId.Name = "cmbBookingId";
             this.cmbBookingId.Size = new System.Drawing.Size(245, 28);
             this.cmbBookingId.TabIndex = 153;
             this.cmbBookingId.SelectedIndexChanged += new System.EventHandler(this.cmbBookingId_SelectedIndexChanged);
-            // 
-            // lblBookingId
-            // 
-            this.lblBookingId.AutoSize = true;
-            this.lblBookingId.BackColor = System.Drawing.Color.Ivory;
-            this.lblBookingId.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblBookingId.ForeColor = System.Drawing.Color.LimeGreen;
-            this.lblBookingId.Location = new System.Drawing.Point(206, 19);
-            this.lblBookingId.Name = "lblBookingId";
-            this.lblBookingId.Size = new System.Drawing.Size(0, 20);
-            this.lblBookingId.TabIndex = 154;
             // 
             // cmbPassengerInfo
             // 
@@ -281,7 +271,7 @@
             this.cmbAvailableStatus.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbAvailableStatus.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.cmbAvailableStatus.FormattingEnabled = true;
-            this.cmbAvailableStatus.Location = new System.Drawing.Point(203, 151);
+            this.cmbAvailableStatus.Location = new System.Drawing.Point(203, 192);
             this.cmbAvailableStatus.Name = "cmbAvailableStatus";
             this.cmbAvailableStatus.Size = new System.Drawing.Size(245, 28);
             this.cmbAvailableStatus.TabIndex = 171;
@@ -292,7 +282,7 @@
             this.cmbSeatNumber.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbSeatNumber.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.cmbSeatNumber.FormattingEnabled = true;
-            this.cmbSeatNumber.Location = new System.Drawing.Point(203, 108);
+            this.cmbSeatNumber.Location = new System.Drawing.Point(203, 149);
             this.cmbSeatNumber.Name = "cmbSeatNumber";
             this.cmbSeatNumber.Size = new System.Drawing.Size(245, 28);
             this.cmbSeatNumber.TabIndex = 172;
@@ -357,11 +347,36 @@
             this.cmdDeleteSeatBooked.EnabledChanged += new System.EventHandler(this.cmdDeleteSeatBooked_EnabledChanged);
             this.cmdDeleteSeatBooked.Click += new System.EventHandler(this.cmdDeleteSeatBooked_Click);
             // 
+            // lnkBookingId
+            //
+            this.lnkBookingId.AutoSize = true;
+            this.lnkBookingId.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lnkBookingId.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(192)))), ((int)(((byte)(0)))));
+            this.lnkBookingId.Location = new System.Drawing.Point(200, 58);
+            this.lnkBookingId.Name = "lnkBookingId";
+            this.lnkBookingId.Size = new System.Drawing.Size(114, 25);
+            this.lnkBookingId.TabIndex = 180;
+            this.lnkBookingId.TabStop = true;
+            this.lnkBookingId.Text = "Booking Id";
+            this.lnkBookingId.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkBookingId_LinkClicked);
+            //
+            // lblTrainName
+            //
+            this.lblTrainName.AutoSize = true;
+            this.lblTrainName.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblTrainName.Location = new System.Drawing.Point(200, 20);
+            this.lblTrainName.Name = "lblTrainName";
+            this.lblTrainName.Size = new System.Drawing.Size(106, 20);
+            this.lblTrainName.TabIndex = 181;
+            this.lblTrainName.Text = "Train Name";
+            //
             // frmSeatMaster
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1232, 440);
+            this.Controls.Add(this.lblTrainName);
+            this.Controls.Add(this.lnkBookingId);
             this.Controls.Add(this.cmdDeleteSeatBooked);
             this.Controls.Add(this.label9);
             this.Controls.Add(this.txtTotalBookedAmount);
@@ -370,7 +385,6 @@
             this.Controls.Add(this.cmbSeatNumber);
             this.Controls.Add(this.cmbAvailableStatus);
             this.Controls.Add(this.cmbPassengerInfo);
-            this.Controls.Add(this.lblBookingId);
             this.Controls.Add(this.cmbBookingId);
             this.Controls.Add(this.cmdCloseForm);
             this.Controls.Add(this.cmdAddPassenger);
@@ -414,7 +428,6 @@
         private System.Windows.Forms.Button cmdAddPassenger;
         private System.Windows.Forms.Button cmdCloseForm;
         private System.Windows.Forms.ComboBox cmbBookingId;
-        private System.Windows.Forms.Label lblBookingId;
         private System.Windows.Forms.ComboBox cmbPassengerInfo;
         private System.Windows.Forms.ComboBox cmbAvailableStatus;
         private System.Windows.Forms.ComboBox cmbSeatNumber;
@@ -423,5 +436,7 @@
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.TextBox txtTotalBookedAmount;
         private System.Windows.Forms.Button cmdDeleteSeatBooked;
+        private System.Windows.Forms.LinkLabel lnkBookingId;
+        private System.Windows.Forms.Label lblTrainName;
     }
 }

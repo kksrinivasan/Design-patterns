@@ -53,6 +53,9 @@ namespace projRailwayReservation
 
         private void frmTrainBookingReport_Load(object sender, EventArgs e)
         {
+            Size workingArea = Screen.FromControl(this).WorkingArea.Size;
+            Size = new Size(Math.Min(Width, workingArea.Width), Math.Min(Height, workingArea.Height));
+
             PopulateTrainCombo();
 
             PopulateStationCombo();

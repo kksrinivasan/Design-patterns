@@ -45,10 +45,10 @@
             this.dtpBookingDate = new System.Windows.Forms.DateTimePicker();
             this.cmdAddSeatInfo = new System.Windows.Forms.Button();
             this.cmdCloseForm = new System.Windows.Forms.Button();
-            this.lblTrainName = new System.Windows.Forms.Label();
             this.txtBookingId = new System.Windows.Forms.TextBox();
             this.cmdSeatInfo = new System.Windows.Forms.Button();
             this.cmdDeleteBooking = new System.Windows.Forms.Button();
+            this.lnkTrainName = new System.Windows.Forms.LinkLabel();
             this.SuspendLayout();
             // 
             // cmbBoardingStationName
@@ -245,17 +245,6 @@
             this.cmdCloseForm.UseVisualStyleBackColor = false;
             this.cmdCloseForm.Click += new System.EventHandler(this.cmdCloseForm_Click);
             // 
-            // lblTrainName
-            // 
-            this.lblTrainName.AutoSize = true;
-            this.lblTrainName.BackColor = System.Drawing.Color.Ivory;
-            this.lblTrainName.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblTrainName.ForeColor = System.Drawing.Color.LimeGreen;
-            this.lblTrainName.Location = new System.Drawing.Point(278, 26);
-            this.lblTrainName.Name = "lblTrainName";
-            this.lblTrainName.Size = new System.Drawing.Size(0, 20);
-            this.lblTrainName.TabIndex = 18;
-            // 
             // txtBookingId
             // 
             this.txtBookingId.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
@@ -294,15 +283,28 @@
             this.cmdDeleteBooking.UseVisualStyleBackColor = false;
             this.cmdDeleteBooking.Click += new System.EventHandler(this.cmdDeleteBooking_Click);
             // 
+            // lnkTrainName
+            //
+            this.lnkTrainName.AutoSize = true;
+            this.lnkTrainName.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lnkTrainName.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(192)))), ((int)(((byte)(0)))));
+            this.lnkTrainName.Location = new System.Drawing.Point(275, 22);
+            this.lnkTrainName.Name = "lnkTrainName";
+            this.lnkTrainName.Size = new System.Drawing.Size(124, 25);
+            this.lnkTrainName.TabIndex = 153;
+            this.lnkTrainName.TabStop = true;
+            this.lnkTrainName.Text = "Train Name";
+            this.lnkTrainName.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkTrainName_LinkClicked);
+            //
             // frmBookingInfo
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1499, 350);
+            this.Controls.Add(this.lnkTrainName);
             this.Controls.Add(this.cmdDeleteBooking);
             this.Controls.Add(this.cmdSeatInfo);
             this.Controls.Add(this.txtBookingId);
-            this.Controls.Add(this.lblTrainName);
             this.Controls.Add(this.cmdCloseForm);
             this.Controls.Add(this.cmdAddSeatInfo);
             this.Controls.Add(this.label6);
@@ -351,9 +353,9 @@
         private System.Windows.Forms.DateTimePicker dtpBookingDate;
         private System.Windows.Forms.Button cmdAddSeatInfo;
         private System.Windows.Forms.Button cmdCloseForm;
-        private System.Windows.Forms.Label lblTrainName;
         private System.Windows.Forms.TextBox txtBookingId;
         private System.Windows.Forms.Button cmdSeatInfo;
         private System.Windows.Forms.Button cmdDeleteBooking;
+        private System.Windows.Forms.LinkLabel lnkTrainName;
     }
 }

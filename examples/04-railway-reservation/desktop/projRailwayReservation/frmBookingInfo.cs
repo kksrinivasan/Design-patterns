@@ -79,6 +79,11 @@ namespace projRailwayReservation
             
         }
 
+        private void lnkTrainName_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            Close();
+        }
+
         private void cmdCloseForm_Click(object sender, EventArgs e)
         {
             this.Close();
@@ -140,7 +145,7 @@ namespace projRailwayReservation
             {
                 //txtTotalBookedAmount.Text = "0.00";
 
-                lblTrainName.Text = TrainInfo;
+                lnkTrainName.Text = TrainInfo;
 
                 txtBookingId.Text = BookingId.ToString();
 

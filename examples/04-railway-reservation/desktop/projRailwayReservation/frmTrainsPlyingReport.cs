@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -24,15 +25,13 @@ namespace projRailwayReservation
 
         Boolean TrainComboPopulateFlag;
 
-        Boolean PopulateStationComboFlag;
+        private bool updatingStationSelectors;
 
         public TrainMasterMain objTrain = new TrainMasterMain();
 
         public DataSet dsTrainIdgenerated;
 
-        public DataSet dsPopulateGrid;
-
-        public DataSet dsTrainMaster = new DataSet();
+        private readonly DataTable stations = new DataTable();
 
         public DataRow drTrainMaster;
 
@@ -40,7 +39,6 @@ namespace projRailwayReservation
 
         private int GlobalComboIndex;
 
-        SqlConnection connSQL = new SqlConnection();
         public frmTrainsPlyingReport()
         {
             InitializeComponent();
@@ -49,83 +47,94 @@ namespace projRailwayReservation
         private void fmTrainsPlyingReport_Load(object sender, EventArgs e)
         {
             PopulateStationCombo();
-
-            RenderReport();
         }
 
         private void PopulateStationCombo()
         {
-
-            string sql = "SELECT StationId,StationName FROM StationMaster";
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
+            const string sql = "SELECT StationId, StationName FROM StationMaster ORDER BY StationId";
+            using (var adapter = new SqlDataAdapter(sql, objConn.ConnectSQL()))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                adapter.Fill(stations);
             }
 
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsPopulateGrid, "StationDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            cmbSourceStation.DataSource = dsPopulateGrid.Tables["StationDetails"];
-            cmbSourceStation.DisplayMember = "StationName";
-            cmbSourceStation.ValueMember = "StationId";
-
-            cmbSourceStation.SelectedIndex = 0;
-
-            sql = "SELECT StationId,StationName FROM StationMaster where StationId NOT IN (" + cmbSourceStation.SelectedValue + ")";
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
+            updatingStationSelectors = true;
+            try
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                cmbSourceStation.DisplayMember = "StationName";
+                cmbSourceStation.ValueMember = "StationId";
+                cmbSourceStation.DataSource = stations;
+                cmbDestinationStation.DisplayMember = "StationName";
+                cmbDestinationStation.ValueMember = "StationId";
+            }
+            finally
+            {
+                updatingStationSelectors = false;
             }
 
-            SqlDataAdapter dadapter2 = new SqlDataAdapter(sql, connSQL);
-
-            dadapter2.Fill(dsPopulateGrid, "StationDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            cmbDestinationStation.DataSource = dsPopulateGrid.Tables["StationDetails"];
-            cmbDestinationStation.DisplayMember = "StationName";
-            cmbDestinationStation.ValueMember = "StationId";
-
-            cmbDestinationStation.SelectedIndex = 0;
-
-
+            UpdateDestinationStations();
         }
+
+        private void UpdateDestinationStations()
+        {
+            var sourceStation = cmbSourceStation.SelectedItem as DataRowView;
+            updatingStationSelectors = true;
+            try
+            {
+                cmbDestinationStation.DataSource = sourceStation == null
+                    ? null
+                    : new DataView(stations)
+                    {
+                        RowFilter = "StationId <> " + ((int)sourceStation["StationId"]).ToString(CultureInfo.InvariantCulture)
+                    };
+                cmbDestinationStation.SelectedIndex = cmbDestinationStation.Items.Count == 0 ? -1 : 0;
+            }
+            finally
+            {
+                updatingStationSelectors = false;
+            }
+
+            RenderReport();
+        }
+
         private void RenderReport()
         {
-            string sql = "select TrainId,TrainNumber,TrainName,SourceStation,DestinationStation from TrainMaster where SourceStation = '" + cmbSourceStation.Text.ToString() + "' and DestinationStation = '" + cmbDestinationStation.Text + "' order by TrainId";
-
-            SqlConnection connSQL = new SqlConnection();
-            if (connSQL.State == ConnectionState.Closed)
+            var sourceStation = cmbSourceStation.SelectedItem as DataRowView;
+            var destinationStation = cmbDestinationStation.SelectedItem as DataRowView;
+            if (sourceStation == null || destinationStation == null)
             {
-                connSQL = objConn.ConnectSQL();
-                //connSQL.Open();
+                dgvTrainMaster.DataSource = null;
+                return;
             }
 
-            System.Data.SqlClient.SqlCommand cmdAll = new System.Data.SqlClient.SqlCommand(sql, connSQL);
-            SqlDataAdapter adapterAll = new SqlDataAdapter(cmdAll);
-            adapterAll.Fill(dsTrainMaster, "TrainMaster");
+            const string sql = "SELECT TrainId, TrainNumber, TrainName, SourceStation, DestinationStation " +
+                "FROM TrainMaster WHERE SourceStation = @SourceStation AND DestinationStation = @DestinationStation " +
+                "ORDER BY TrainId";
+            var report = new DataTable();
+            using (var command = new SqlCommand(sql, objConn.ConnectSQL()))
+            using (var adapter = new SqlDataAdapter(command))
+            {
+                command.Parameters.Add("@SourceStation", SqlDbType.VarChar, 50).Value = sourceStation["StationName"];
+                command.Parameters.Add("@DestinationStation", SqlDbType.VarChar, 50).Value = destinationStation["StationName"];
+                adapter.Fill(report);
+            }
 
-            dgvTrainMaster.DataSource = dsTrainMaster.Tables[0];
-
-
+            dgvTrainMaster.DataSource = report;
         }
 
         private void cmbSourceStation_SelectedIndexChanged(object sender, EventArgs e)
         {
-            RenderReport();
+            if (!updatingStationSelectors)
+            {
+                UpdateDestinationStations();
+            }
         }
 
         private void cmbDestinationStation_SelectedIndexChanged(object sender, EventArgs e)
         {
-            RenderReport();
+            if (!updatingStationSelectors)
+            {
+                RenderReport();
+            }
         }
 
         private void dgvTrainMaster_RowPostPaint(object sender, DataGridViewRowPostPaintEventArgs e)
