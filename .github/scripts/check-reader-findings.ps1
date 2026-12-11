@@ -1,3 +1,5 @@
+param([ValidateSet('Main','Bach','Student')][string]$Part = 'Main')
+
 $ErrorActionPreference = 'Stop'
 Set-Location $env:BUYER_ROOT
 $misses = 0
@@ -52,12 +54,40 @@ function Show-ExpectError([string]$assemblyPath, [string]$type, [string]$expecte
     } finally { $form.Dispose() }
 }
 
-Confirm-Finding 'Bach Flower patient screen' {
-    Show-ExpectError 'examples/02-bach-flower/src/BACHFLOWERXML/bin/Release/BACHFLOWERXML.dll' 'BACHFLOWERXML.frmPatientMaster' 'AGRIMONY'
+if ($Part -eq 'Bach') {
+    Confirm-Finding 'Bach Flower patient screen' {
+        Show-ExpectError 'examples/02-bach-flower/src/BACHFLOWERXML/bin/Release/BACHFLOWERXML.dll' 'BACHFLOWERXML.frmPatientMaster' 'AGRIMONY'
+    }
+    if ($misses -gt 0) { throw 'Bach Flower screen check did not confirm the expected error.' }
+    return
 }
 
-Confirm-Finding 'Student Enrollment desktop screen' {
-    Show-ExpectError 'examples/01-student-enrollment/desktop/projStudentEnrollment/bin/Release/projStudentEnrollment.exe' 'projStudentEnrollment.frmEnrollmentMaster' 'Enrollment xmlns|was not expected'
+if ($Part -eq 'Student') {
+    Confirm-Finding 'Student Enrollment desktop screen' {
+        Show-ExpectError 'examples/01-student-enrollment/desktop/projStudentEnrollment/bin/Release/projStudentEnrollment.exe' 'projStudentEnrollment.frmEnrollmentMaster' 'Enrollment xmlns|was not expected'
+    }
+    if ($misses -gt 0) { throw 'Student Enrollment screen check did not confirm the expected error.' }
+    return
+}
+
+Confirm-Finding 'Student desktop XML reader rejects the sample' {
+    $sample = Read-Db 'STUDENTENROLLMENT' 'SELECT TOP (1) CONVERT(varchar(max), EnrollmentIdDet) FROM dbo.EnrollmentMaster'
+    $assemblyPath = 'examples/01-student-enrollment/desktop/projStudentEnrollment/bin/Release/projStudentEnrollment.exe'
+    $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path $assemblyPath).Path)
+    $type = $assembly.GetTypes() | Where-Object Name -EQ Student | Select-Object -First 1
+    Assert-True ($null -ne $type) 'Compiled Student type missing.'
+    $serializer = New-Object System.Xml.Serialization.XmlSerializer -ArgumentList $type
+    $reader = [System.IO.StringReader]::new($sample)
+    try {
+        try {
+            [void]$serializer.Deserialize($reader)
+        } catch {
+            $message = $_.Exception.GetBaseException().Message
+            Assert-True ($message -match 'Enrollment xmlns|was not expected') "Unexpected XML error: $message"
+            return "The actual compiled Student serializer rejects the supplied sample: $message"
+        }
+    } finally { $reader.Dispose() }
+    throw 'The compiled serializer accepted the sample.'
 }
 
 Confirm-Finding 'Student report starter data' {
@@ -105,6 +135,12 @@ Confirm-Finding 'Railway sample booking ID parsing' {
         return "$bookingId becomes '$($bookingId.Substring(1))' and cannot be converted to a number."
     }
     throw "Sample booking ID parsed unexpectedly: $bookingId"
+}
+
+Confirm-Finding 'Railway sorts booking IDs as plain text' {
+    $highest = Read-Db 'RAILWAYRESERVATION' "SELECT TOP (1) BookingId FROM (VALUES ('B9'), ('B10')) AS v(BookingId) ORDER BY BookingId DESC"
+    Assert-True ($highest -eq 'B9') "Unexpected SQL sort result: $highest"
+    "SQL picks $highest above B10, so incrementing that choice produces B10 again."
 }
 
 Confirm-Finding 'Archive seat save missing a required field' {

@@ -220,3 +220,12 @@ jobs:
         if: always() && steps.database.outcome == 'success'
         shell: powershell
         run: .\.github\scripts\check-reader-findings.ps1
+
+      - name: Open Bach Flower Patient Master against the sample database
+        if: always() && steps.database.outcome == 'success'
+        shell: powershell
+        run: .\.github\scripts\check-reader-findings.ps1 -Part Bach
+      - name: Open Student Enrollment Master in its own Windows process
+        if: always() && steps.database.outcome == 'success'
+        shell: powershell
+        run: .\.github\scripts\check-reader-findings.ps1 -Part Student
