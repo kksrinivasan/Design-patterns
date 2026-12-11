@@ -56,7 +56,7 @@ jobs:
           $base = 'Data Source=(localdb)\MSSQLLocalDB;Integrated Security=True;Connect Timeout=10'
           $samples = @(
             @{ Folder='01-student-enrollment'; Database='StudentEnrollment'; Table='SubjectCodeMaster'; Name='STUDENTENROLLMENT' },
-            @{ Folder='02-bach-flower'; Database='BachFlowerXMLDB'; Table='PatientMaster'; Name='BACHFLOWER' },
+            @{ Folder='02-bach-flower'; Database='BachFlowerXMLDB'; Table='PATIENTMASTER1'; Name='BACHFLOWER' },
             @{ Folder='03-shakthi-astrology'; Database='ShakthiJothidam'; Table='StaffMaster'; Name='SHAKTHIJOTHIDAM' },
             @{ Folder='04-railway-reservation'; Database='RailwaysReservationSystem'; Table='StationMaster'; Name='RAILWAYRESERVATION' }
           )
