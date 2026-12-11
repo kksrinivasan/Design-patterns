@@ -24,6 +24,7 @@ namespace projRailwayReservation
         public static DateTime DateOfJourney;
         public static string BookingStatus;
         public static string DestinationStationName;
+        private const string SeatPrompt = "--SELECT--";
         private const string BookingFilter =
             "BookingId = @BookingId AND (TrainId = @TrainId OR (TrainId IS NULL AND @TrainId IS NULL))";
 
@@ -33,7 +34,7 @@ namespace projRailwayReservation
         private bool bindingSeats;
 
         private DataRow SelectedBooking => (cmbBookingId.SelectedItem as DataRowView)?.Row;
-        private string SelectedSeatNumber => cmbSeatNumber.SelectedItem as string;
+        private string SelectedSeatNumber => cmbSeatNumber.SelectedIndex > 0 ? cmbSeatNumber.SelectedItem as string : null;
         private DataRow SelectedSeat => seats.Rows.Cast<DataRow>().FirstOrDefault(
             row => string.Equals((string)row["SeatNumber"], SelectedSeatNumber, StringComparison.OrdinalIgnoreCase));
 
@@ -158,7 +159,8 @@ ORDER BY BookingId, TrainId";
                 }
             }
 
-            var seatNumbers = seats.Rows.Cast<DataRow>().Select(row => (string)row["SeatNumber"])
+            var seatNumbers = new[] { SeatPrompt }
+                .Concat(seats.Rows.Cast<DataRow>().Select(row => (string)row["SeatNumber"]))
                 .Concat(Enumerable.Range(1, 20).Select(number => "S" + number))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -166,6 +168,7 @@ ORDER BY BookingId, TrainId";
             try
             {
                 cmbSeatNumber.DataSource = seatNumbers;
+                cmbSeatNumber.SelectedIndex = 0;
                 if (preferredSeat != null && seatNumbers.Contains(preferredSeat, StringComparer.OrdinalIgnoreCase))
                 {
                     cmbSeatNumber.SelectedItem = seatNumbers.First(number => string.Equals(number, preferredSeat, StringComparison.OrdinalIgnoreCase));
@@ -205,7 +208,7 @@ ORDER BY BookingId, TrainId";
             txtTotalBookedAmount.Text = seats.Rows.Cast<DataRow>().Sum(row => (decimal)row["PerSeatBookingAmount"]).ToString("F2");
 
             DataRow booking = SelectedBooking;
-            bool canSave = booking != null && (bool)booking["CanSave"];
+            bool canSave = booking != null && (bool)booking["CanSave"] && SelectedSeatNumber != null;
             cmdSaveNewRecord.Enabled = canSave && BookingId != null;
             cmdSaveSelected.Enabled = canSave;
             cmdDeleteSeatBooked.Enabled = seat != null && BookingId == null;
