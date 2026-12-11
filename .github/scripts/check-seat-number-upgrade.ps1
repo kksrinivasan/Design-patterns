@@ -42,6 +42,9 @@ $seatForm = $library.GetType('projRailwayReservation.frmSeatMaster', $true)
 $privateInstance = [Reflection.BindingFlags]'Instance,NonPublic'
 $save = $seatForm.GetMethod('SaveSeat', $privateInstance)
 $delete = $seatForm.GetMethod('DeleteSeat', $privateInstance)
+$refresh = $seatForm.GetMethod('PopulateSeatCombo', $privateInstance)
+$refreshPassengers = $seatForm.GetMethod('PopulatePassengerCombo', $privateInstance)
+
 
 function Choose-Seat($form, [string]$seatNo, [string]$price) {
     $combo = $form.Controls.Find('cmbSeatNumber', $true)[0]
@@ -64,6 +67,7 @@ try {
     Assert-Equal $form.Controls.Find('cmbClassType', $true)[0].SelectedItem 'Standard' 'Fresh window must read Standard'
     Choose-Seat $form 'S1' '20'
     [void]$save.Invoke($form, @())
+    [void]$refresh.Invoke($form, @('S1'))
     Assert-Equal (Read-SeatDb "SELECT COUNT(*) FROM dbo.SeatMaster WHERE SeatNumber IN ('A1','S1') AND BookingId = 'BOOK-001'") 2 'S1 should save without replacing A1'
     Assert-Equal (Read-SeatDb "SELECT TotalBookedAmount FROM dbo.TrainBookingInfo WHERE TrainId = 1 AND BookingId = 'BOOK-001'") 55 'Total must sum 35 and 20'
     Choose-Seat $form 'S1' '30'
@@ -91,6 +95,23 @@ END;
         Assert-Equal (Read-SeatDb "SELECT TotalBookedAmount FROM dbo.TrainBookingInfo WHERE TrainId = 1 AND BookingId = 'BOOK-001'") 65 'Failed save changed booking total'
         Write-Host 'PASS: a deliberately failed update preserved the saved seat and total'
     } finally { [void](Read-SeatDb 'DROP TRIGGER dbo.ProbeRejectBookingUpdate') }
+
+    [void](Read-SeatDb "UPDATE dbo.PassengerMaster SET PassengerName = REPLICATE('N', 51) WHERE PassengerId = 1")
+    try {
+        [void]$refreshPassengers.Invoke($form, @())
+        Choose-Seat $form 'S1' '40'
+        try {
+            [void]$save.Invoke($form, @())
+            throw 'An oversized passenger name must fail instead of shortening silently.'
+        } catch {
+            if ($_.Exception.GetBaseException().Message -notmatch 'truncated') { throw }
+        }
+        Assert-Equal (Read-SeatDb "SELECT PerSeatBookingAmount FROM dbo.SeatMaster WHERE SeatNumber = 'S1' AND BookingId = 'BOOK-001'") 30 'An oversized name must leave the saved seat intact'
+        Write-Host 'PASS: an oversized passenger name was rejected without changing the saved seat'
+    } finally {
+        [void](Read-SeatDb "UPDATE dbo.PassengerMaster SET PassengerName = 'Sam Rowan' WHERE PassengerId = 1")
+        [void]$refreshPassengers.Invoke($form, @())
+    }
 
     [void]$delete.Invoke($form, @())
     Assert-Equal (Read-SeatDb "SELECT COUNT(*) FROM dbo.SeatMaster WHERE SeatNumber = 'S1' AND BookingId = 'BOOK-001'") 0 'Delete must remove S1'

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  BUYER_COMMIT: 3e762bc1e1b37e678251088b7f7b95fffdba62f6
+  BUYER_COMMIT: e0269622964787ccc88ad2f052a7c976397e2658
 
 jobs:
   buyer-zip:

@@ -172,7 +172,7 @@ ROLLBACK TRANSACTION;
 Confirm-Finding 'Railway desktop date strings cannot match' {
     $seat = Get-Content -Raw 'examples/04-railway-reservation/desktop/projRailwayReservation/frmSeatMaster.cs'
     $report = Get-Content -Raw 'examples/04-railway-reservation/desktop/projRailwayReservation/frmTrainSeatReport.cs'
-    Assert-True ($seat.Contains('DateOfJourney = DateOfJourney.ToLongDateString()') -and $report.Contains('dtpDateOfJourney.Value.ToShortDateString()')) 'Expected date handling not found.'
+    Assert-True ($seat -match 'DateOfJourney\s*=\s*[^\r\n]+\.ToLongDateString\(\)' -and $report.Contains('dtpDateOfJourney.Value.ToShortDateString()')) 'Expected date handling not found.'
     $day = [datetime]::new(2026, 12, 11)
     $culture = [Globalization.CultureInfo]::GetCultureInfo('en-IE')
     $stored = $day.ToString('D', $culture)
