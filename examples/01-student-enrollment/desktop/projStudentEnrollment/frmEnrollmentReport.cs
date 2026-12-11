@@ -74,18 +74,6 @@ namespace projStudentEnrollment
 
         private void cmdManipulateXML_Click(object sender, EventArgs e)
         {
-            string sql1 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') = @StudentName";
-            string sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
-            string sql3 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/objSubjectFaculty/SubjectFacultyMaster/FacultyName)[1]', 'varchar(max)') like '" + cmbFacultyName.Text.ToString() + "'";
-
-            if (!chkEnrollment.Checked)
-            {
-                string enrollmentFilter = " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text + "'";
-                sql1 += enrollmentFilter;
-                sql2 += enrollmentFilter;
-                sql3 += enrollmentFilter;
-            }
-
             dgvStudent.Columns.Clear();
             dgvStudent.Rows.Clear();
 
@@ -99,42 +87,11 @@ namespace projStudentEnrollment
             dgvStudent.Columns.Add("MaximumMarks", "MaximumMarks");
             dgvStudent.Columns.Add("SecuredMarks", "SecuredMarks");
 
-            DataSet dsManipulateXML1 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
-            dadapter1.SelectCommand.Parameters.Add("@StudentName", SqlDbType.VarChar, -1).Value = cmbStudentName.Text;
-
-            dadapter1.Fill(dsManipulateXML1, "EnrollmentDetails");
-
-            DataSet dsManipulateXML2 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql2, connSQL);
-
-            dadapter.Fill(dsManipulateXML2, "EnrollmentDetails");
-
-            DataSet dsManipulateXML3 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter3 = new SqlDataAdapter(sql3, connSQL);
-
-            dadapter3.Fill(dsManipulateXML3, "EnrollmentDetails");
+            string enrollmentId = chkEnrollment.Checked ? null : cmbEnrollment.Text;
+            var connection = objConn.ConnectSQL();
+            DataSet dsManipulateXML1 = EnrollmentReports.ByStudent(connection, Convert.ToInt32(cmbStudentName.SelectedValue), enrollmentId);
+            DataSet dsManipulateXML2 = EnrollmentReports.BySubject(connection, cmbSubjectName.Text, enrollmentId);
+            DataSet dsManipulateXML3 = EnrollmentReports.ByFaculty(connection, cmbFacultyName.Text, enrollmentId);
 
             for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
             {

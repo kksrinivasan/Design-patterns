@@ -34,6 +34,7 @@ namespace projASPWebRailways
                 dtpDateOfJourney.AutoPostBack = true;
 
                 chkAllDates.Checked = true;
+                dtpDateOfJourney.Text = RailwayReports.StoreDate(DateTime.Today);
 
                 TrainComboPopulateFlag = true;
 
@@ -54,31 +55,14 @@ namespace projASPWebRailways
                 return;
             }
 
-            string sql1;
+            if (ddlTrainName.SelectedItem == null)
+                return;
 
-            if (chkAllDates.Checked == true)
+            if (!RailwayReports.TryReadJourneyDate(chkAllDates.Checked, dtpDateOfJourney.Text, out DateTime? journeyDate))
             {
-                sql1 = "select SeatMasterIdDet from SeatMaster where SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + ddlTrainName.SelectedItem.Text.ToString() + "'";
-            }
-            else
-            {
-                sql1 = "select SeatMasterIdDet from SeatMaster where SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + ddlTrainName.SelectedItem.Text + "' and ";
-                
-                if (DateTime.TryParse(dtpDateOfJourney.Text.ToString(), out DateTime parsedDate))
-                {
-                    // 2. Format without leading zeroes
-                    string cleanDate = parsedDate.ToLongDateString();
-                        
-                    sql1 = sql1 + " SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/DateOfJourney)[1]', 'varchar(max)') like '" + cleanDate + "'";
-                }
-                else
-                {
-                    string cleanDate = DateTime.Now.ToLongDateString();
-
-                    dtpDateOfJourney.Text = DateTime.Now.ToString("yyyy-MM-dd"); 
-
-                    sql1 = sql1 + " SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/DateOfJourney)[1]', 'varchar(max)') like '" + cleanDate + "'";
-                }
+                dgvTrainPassengerReport.DataSource = null;
+                dgvTrainPassengerReport.DataBind();
+                return;
             }
 
             dgvTrainPassengerReport.Columns.Clear();
@@ -97,23 +81,12 @@ namespace projASPWebRailways
             dt.Columns.Add("Age", typeof(int));
             dt.Columns.Add("Address", typeof(string));
 
-            DataSet dsManipulateXML1 = new DataSet();
+            DataTable results = RailwayReports.GetSeats(ConnectSQL(), Convert.ToInt32(ddlTrainName.SelectedValue),
+                null, journeyDate);
 
-            if (connSQL.State == ConnectionState.Closed)
+            for (int m = 0; m < results.Rows.Count; m++)
             {
-                connSQL = ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
-
-            dadapter1.Fill(dsManipulateXML1, "SeatBooking");
-
-            for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
-            {
-                string strBookingMaster = "";
-
-                strBookingMaster = dsManipulateXML1.Tables[0].Rows[m]["SeatMasterIdDet"].ToString();
+                string strBookingMaster = results.Rows[m]["SeatMasterIdDet"].ToString();
 
                 var serializer = new XmlSerializer(typeof(TrainMaster));
 

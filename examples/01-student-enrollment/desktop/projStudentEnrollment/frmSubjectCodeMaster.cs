@@ -15,6 +15,31 @@ using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace projStudentEnrollment
 {
+    // Both forms pass typed values to SQL. Only refresh the screen and show
+    // success when the selected record was actually saved or removed.
+    internal static class SubjectRecords
+    {
+        internal static bool TryWrite(SqlCommand command)
+        {
+            try
+            {
+                using (var connection = new ConnectionPooling().ConnectSQL())
+                {
+                    command.Connection = connection;
+                    connection.Open();
+                    if (command.ExecuteNonQuery() == 1)
+                        return true;
+                }
+                MessageBox.Show("The selected record was not found. Please refresh and try again.");
+            }
+            catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
+            {
+                MessageBox.Show("Could not change the record. " + ex.Message, "Student Enrollment");
+            }
+            return false;
+        }
+    }
+
     public partial class frmSubjectCodeMaster : Form
     {
 
@@ -373,36 +398,26 @@ namespace projStudentEnrollment
 
         private void cmdDeleteRecord_Click(object sender, EventArgs e)
         {
-            SqlTransaction transaction;
+            if (!cmdAddNewRecord.Enabled || cmbSubjectCode.SelectedValue == null)
+                return;
 
-            string sql = "";
-
-            sql = "Delete from SubjectCodeMaster where SubjectName = '" + cmbSubjectCode.Text.ToString() + "' and FacultyId = " + Convert.ToInt32(txtFacultyId.Text.ToString());
-
-            if (connSQL.State == ConnectionState.Closed)
+            // Names can be shared. Delete only the selected subject code.
+            using (var command = new SqlCommand("DELETE FROM dbo.SubjectCodeMaster WHERE SubjectCode = @SubjectCode"))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                command.Parameters.Add("@SubjectCode", SqlDbType.Int).Value = cmbSubjectCode.SelectedValue;
+                if (!SubjectRecords.TryWrite(command))
+                    return;
             }
 
-            transaction = connSQL.BeginTransaction();
-            using (conn)
-            {
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(sql, connSQL, transaction))
-                {
-                    cmd.ExecuteNonQuery();
-                    transaction.Commit();
-                    conn.Close();
-                }
-            }
-
-            using (new BoldMessageBox(this))
-            {
-                MessageBox.Show("The Subject Code details are deleted sucessfully.", "Validation Message");
-            }
-
-            RepopulateSavedValues();
-
+            // Reload the remaining subjects, including the empty list after the last deletion.
+            ComboPopulateFlag = true;
+            drSubjectMaster = null;
+            dgvSubjectCodeMaster.DataSource = null;
+            cmbSubjectCode.DataSource = null;
+            ClearControls();
+            ComboPopulateFlag = false;
+            frmSubjectCodeMaster_Load(sender, e);
+            MessageBox.Show("The subject was deleted.", "Student Enrollment");
         }
 
         private void dgvSubjectCodeMaster_SelectionChanged(object sender, EventArgs e)
@@ -571,78 +586,32 @@ namespace projStudentEnrollment
             }
             return 1;
         }
-        private void SaveFacultyDetails(bool IsNewRecord)
+        private bool SaveFacultyDetails(bool IsNewRecord)
         {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string ValueSQL = "";
-            SqlTransaction transaction;
-
-            //GatherFacultyDetails();
-
-            if (IsNewRecord == true)
+            if (cmbFacultyName.SelectedValue == null || cmbFacultyName.SelectedValue == DBNull.Value)
             {
-                MaxSubjectIdGenerated = FetchMaxSubjectIdGenerated();
-
-                InsertSQL = "Insert into SubjectCodeMaster (SubjectCode,SubjectName,SubjectDescription,FacultyId,FacultyName) values (";
-                ValueSQL = ValueSQL + MaxSubjectIdGenerated + ",'" + txtSubjectName.Text.ToString() + "','" + txtSubjectDescription.Text.ToString() + "','" + txtFacultyId.Text.ToString() + "','" + cmbFacultyName.Text.ToString() + "')";
-                InsertSQL = InsertSQL + ValueSQL;
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                transaction = connSQL.BeginTransaction();
-
-                using (conn)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL, transaction))
-                    {
-                        cmd.ExecuteNonQuery();
-                        transaction.Commit();
-                        conn.Close();
-                    }
-                }
-
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show("The Subject Code details are updated sucessfully.", "Validation Message");
-                }
-
-            }
-            else if (IsNewRecord == false)
-            {
-                MaxSubjectIdGenerated = Convert.ToInt32(cmbSubjectCode.SelectedValue);
-
-                UpdateSQL = "Update SubjectCodeMaster set SubjectName  = '" + txtSubjectName.Text.ToString() + "',FacultyId = " + cmbFacultyName.SelectedValue + ",";
-                UpdateSQL = UpdateSQL + "SubjectDescription = '" + txtSubjectDescription.Text.ToString() + "',FacultyName = '" + cmbFacultyName.Text.ToString() + "' where SubjectCode = " + cmbSubjectCode.SelectedValue;
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                transaction = connSQL.BeginTransaction();
-                using (connSQL)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(UpdateSQL, connSQL, transaction))
-                    {
-                        cmd.ExecuteNonQuery();
-                        transaction.Commit();
-                        conn.Close();
-                    }
-                }
-
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show("The Subject Code details are updated sucessfully.", "Validation Message");
-                }
-
+                MessageBox.Show("Select a faculty member before saving the subject.", "Student Enrollment");
+                return false;
             }
 
+            const string insert = @"INSERT INTO dbo.SubjectCodeMaster
+    (SubjectCode, SubjectName, SubjectDescription, FacultyId, FacultyName)
+VALUES (@SubjectCode, @SubjectName, @Description, @FacultyId, @FacultyName)";
+            const string update = @"UPDATE dbo.SubjectCodeMaster
+SET SubjectName = @SubjectName, SubjectDescription = @Description,
+    FacultyId = @FacultyId, FacultyName = @FacultyName
+WHERE SubjectCode = @SubjectCode";
+
+            MaxSubjectIdGenerated = IsNewRecord ? FetchMaxSubjectIdGenerated() : Convert.ToInt32(cmbSubjectCode.SelectedValue);
+            using (var command = new SqlCommand(IsNewRecord ? insert : update))
+            {
+                command.Parameters.Add("@SubjectCode", SqlDbType.Int).Value = MaxSubjectIdGenerated;
+                command.Parameters.Add("@SubjectName", SqlDbType.VarChar, -1).Value = txtSubjectName.Text;
+                command.Parameters.Add("@Description", SqlDbType.VarChar, -1).Value = txtSubjectDescription.Text;
+                command.Parameters.Add("@FacultyId", SqlDbType.Int).Value = cmbFacultyName.SelectedValue;
+                command.Parameters.Add("@FacultyName", SqlDbType.VarChar, -1).Value = cmbFacultyName.Text;
+                return SubjectRecords.TryWrite(command);
+            }
         }
 
         private void RepopulateSavedValues()
@@ -694,7 +663,7 @@ namespace projStudentEnrollment
 
             txtSubjectCodeId.Text = objSubjectCode.SubjectCode.ToString();
 
-            cmbSubjectCode.SelectedIndex = cmbSubjectCode.FindStringExact(objSubjectCode.SubjectName.ToString());
+            cmbSubjectCode.SelectedValue = objSubjectCode.SubjectCode;
 
             txtSubjectName.Text = objSubjectCode.SubjectName;
 
@@ -737,14 +706,9 @@ namespace projStudentEnrollment
         {
             if (ValidateSubjectDetails() == true)
             {
-                if (cmdAddNewRecord.Enabled == true)
-                {
-                    SaveFacultyDetails(false);
-                }
-                else
-                {
-                    SaveFacultyDetails(true);
-                }
+                if (!SaveFacultyDetails(!cmdAddNewRecord.Enabled))
+                    return;
+
                 RepopulateFlag = true;
                 ComboPopulateFlag = true;
                 RepopulateSavedValues();

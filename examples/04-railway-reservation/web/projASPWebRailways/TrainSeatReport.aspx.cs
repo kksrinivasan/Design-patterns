@@ -76,9 +76,7 @@ namespace projASPWebRailways
                 return;
             }
 
-            DateTime date = DateTime.Today;
-            if (!chkAllDates.Checked && !DateTime.TryParseExact(dtpDateOfJourney.Text, "yyyy-MM-dd",
-                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out date))
+            if (!RailwayReports.TryReadJourneyDate(chkAllDates.Checked, dtpDateOfJourney.Text, out DateTime? journeyDate))
             {
                 dgvTrainSeatBookingMaster.DataSource = null;
                 dgvTrainSeatBookingMaster.DataBind();
@@ -113,7 +111,6 @@ namespace projASPWebRailways
                 connSQL.Open();
             }
 
-            DateTime? journeyDate = chkAllDates.Checked ? (DateTime?)null : date;
             DataTable results = RailwayReports.GetSeats(connSQL, Convert.ToInt32(ddlTrainName.SelectedValue),
                 ddlAvailableStatus.SelectedValue, journeyDate);
 

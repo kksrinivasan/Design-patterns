@@ -115,31 +115,8 @@ namespace projStudentEnrollment
 
         private void cmdManipulateXML_Click(object sender, EventArgs e)
         {
-            DataSet dsManipulateXML2 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            string sql2 = "";
-
-            if (chkEnrollment.Checked == true)
-            {
-                sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
-
-            }
-            else
-            {
-                sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
-
-                sql2 = sql2 + " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-            }
-
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql2, connSQL);
-
-            dadapter.Fill(dsManipulateXML2, "EnrollmentDetails");
+            DataSet dsManipulateXML2 = EnrollmentReports.BySubject(objConn.ConnectSQL(),
+                cmbSubjectName.Text, chkEnrollment.Checked ? null : cmbEnrollment.Text);
 
             dgvSubject.Columns.Clear();
             dgvSubject.Rows.Clear();

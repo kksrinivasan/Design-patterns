@@ -90,24 +90,6 @@ namespace projStudentEnrollmentASP
         }
         private void ManipulateXML()
         {
-            string sql1 = "";
-
-            string sql2 = "";
-
-            string sql3 = "";
-
-            if (chkAllEnrollment.Checked == true)
-            {
-                sql1 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.SelectedItem.Text.ToString() + "'";
-
-            }
-            else
-            {
-                sql1 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.SelectedItem.Text.ToString() + "'";
-
-                sql1 = sql1 + " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-            }
-
             DataTable dt = new DataTable();
 
             dgvSubject.Columns.Clear();
@@ -122,25 +104,8 @@ namespace projStudentEnrollmentASP
             dt.Columns.Add("MaximumMarks", typeof(int));
             dt.Columns.Add("SecuredMarks", typeof(int));
 
-            DataSet dsManipulateXML1 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
-
-            dadapter1.Fill(dsManipulateXML1, "EnrollmentDetails");
-
-            DataSet dsManipulateXML2 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
+            DataSet dsManipulateXML1 = EnrollmentReports.BySubject(objConn.ConnectSQL(),
+                cmbSubjectName.SelectedItem?.Text ?? "", chkAllEnrollment.Checked ? null : cmbEnrollment.SelectedValue);
 
             for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
             {

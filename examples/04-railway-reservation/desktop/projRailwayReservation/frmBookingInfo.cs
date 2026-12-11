@@ -205,9 +205,9 @@ namespace projRailwayReservation
 
             objTrainStationScheduleBooking.BookingId = BookingId.ToString();
 
-            objTrainStationScheduleBooking.BookingDate = dtpBookingDate.Value.ToShortDateString();
+            objTrainStationScheduleBooking.BookingDate = RailwayReports.StoreDate(dtpBookingDate.Value);
 
-            objTrainStationScheduleBooking.DateOfJourney = dtpDateOfJourney.Value.ToShortDateString();
+            objTrainStationScheduleBooking.DateOfJourney = RailwayReports.StoreDate(dtpDateOfJourney.Value);
 
             objTrainStationScheduleBooking.TrainName = TrainInfo;
 
@@ -279,7 +279,7 @@ namespace projRailwayReservation
                         decimal total;
                         using (var fareCommand = new SqlCommand(@"
 SELECT COALESCE(SUM(PerSeatBookingAmount), 0)
-FROM dbo.SeatMaster WHERE TrainId = @TrainId AND BookingId = @BookingId;", connection, transaction))
+FROM dbo.SeatMaster s WHERE " + RailwayReports.SeatTrainId + " = @TrainId AND s.BookingId = @BookingId;", connection, transaction))
                         {
                             fareCommand.Parameters.Add("@TrainId", SqlDbType.Int).Value = TrainId;
                             fareCommand.Parameters.Add("@BookingId", SqlDbType.VarChar, 50).Value = BookingId;

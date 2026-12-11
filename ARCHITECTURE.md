@@ -8,9 +8,13 @@ The repository is organised by the book's four domains rather than by file type.
 
 External-service secrets must be loaded at runtime through `CompanionConfiguration.GetRequiredEnvironmentVariable(...)`. They must never be stored in source files or committed application configuration.
 
+## Student Enrollment
+
+Both Student Enrollment projects link to `examples/01-student-enrollment/EnrollmentReports.cs`. It keeps the XML paths in one place and passes student IDs, names and enrollment numbers as SQL parameters. The two desktop entry forms use `SubjectRecords.TryWrite` in `frmSubjectCodeMaster.cs` to report save or delete failures.
+
 ## Railway reports
 
-Both Railway projects link to `examples/04-railway-reservation/RailwayReports.cs` so desktop and web reports use the same booking and seat filters.
+Both Railway projects link to `examples/04-railway-reservation/RailwayReports.cs` so desktop and web reports use the same booking and seat filters. A seat’s TrainId takes priority over the train number in older XML. Whole-booking deletion stops if any matching seat has no identifiable train. New XML dates use yyyy-MM-dd so the reader’s regional settings do not change their meaning.
 
 ## Original-code preservation
 

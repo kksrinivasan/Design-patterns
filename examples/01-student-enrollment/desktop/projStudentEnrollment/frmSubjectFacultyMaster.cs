@@ -297,91 +297,26 @@ namespace projStudentEnrollment
             return 1;
         }
 
-        private void SaveFacultyDetails(bool IsNewRecord)
+        private bool SaveFacultyDetails(bool IsNewRecord)
         {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string ValueSQL = "";
+            const string insert = @"INSERT INTO dbo.SubjectFacultyMaster
+    (FacultyId, IsDeleted, FacultyName, Department, Designation)
+VALUES (@FacultyId, @IsDeleted, @FacultyName, @Department, @Designation)";
+            const string update = @"UPDATE dbo.SubjectFacultyMaster
+SET FacultyName = @FacultyName, IsDeleted = @IsDeleted,
+    Department = @Department, Designation = @Designation
+WHERE FacultyId = @FacultyId";
 
-            //GatherFacultyDetails();
-
-            if (IsNewRecord == true)
+            FacultyIdGenerated = IsNewRecord ? FetchMaxFacultyIdGenerated() : Convert.ToInt32(cmbFacultyName.SelectedValue);
+            using (var command = new SqlCommand(IsNewRecord ? insert : update))
             {
-                FacultyIdGenerated = FetchMaxFacultyIdGenerated();
-                InsertSQL = "Insert into SubjectFacultyMaster (FacultyId,IsDeleted,FacultyName,Department,Designation) values (";
-
-                if (chkIsDeleted.Checked == true)
-                {
-                    ValueSQL = ValueSQL + FacultyIdGenerated + "," + 1 + ",'" + txtFacultyName.Text.ToString() + "','" + cmbDepartment.Text.ToString() + "','" + txtDesignation.Text.ToString() + "')";
-                }
-                else
-                {
-                    ValueSQL = ValueSQL + FacultyIdGenerated + "," + 0 + ",'" + txtFacultyName.Text.ToString() + "','" + cmbDepartment.Text.ToString() + "','" + txtDesignation.Text.ToString() + "')";
-                }
-                
-                InsertSQL = InsertSQL + ValueSQL;
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                //SqlTransaction transaction;
-
-                //transaction = connSQL.BeginTransaction();
-
-                //transaction.Commit();
-
-                using (connSQL)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                        //transaction.Commit();
-                    }
-                }
-
+                command.Parameters.Add("@FacultyId", SqlDbType.Int).Value = FacultyIdGenerated;
+                command.Parameters.Add("@IsDeleted", SqlDbType.Bit).Value = chkIsDeleted.Checked;
+                command.Parameters.Add("@FacultyName", SqlDbType.VarChar, -1).Value = txtFacultyName.Text;
+                command.Parameters.Add("@Department", SqlDbType.VarChar, -1).Value = cmbDepartment.Text;
+                command.Parameters.Add("@Designation", SqlDbType.VarChar, -1).Value = txtDesignation.Text;
+                return SubjectRecords.TryWrite(command);
             }
-            else if (IsNewRecord == false)
-            {
-                if (chkIsDeleted.Checked == true)
-                {
-                    UpdateSQL = "Update SubjectFacultyMaster set FacultyName = '" + txtFacultyName.Text.ToString() + "',IsDeleted = " + 1 + ",";
-                }
-                else
-                {
-                    UpdateSQL = "Update SubjectFacultyMaster set FacultyName = '" + txtFacultyName.Text.ToString() + "',IsDeleted = " + 0 + ",";
-                }
-
-                UpdateSQL = UpdateSQL + "Department = '" + cmbDepartment.Text.ToString() + "',Designation = '" + txtDesignation.Text.ToString() + "' where FacultyId = " + cmbFacultyName.SelectedValue;
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                //SqlTransaction transaction;
-
-                //transaction = connSQL.BeginTransaction();
-
-                //transaction.Commit();
-
-                //transaction = connSQL.BeginTransaction();
-
-                using (connSQL)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(UpdateSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                        //transaction.Commit();
-                        connSQL.Close();
-                    }
-                }
-
-            }
-
         }
 
         private void RepopulateSavedValues()
@@ -426,14 +361,9 @@ namespace projStudentEnrollment
         {
             if (ValidateFacultyDetails() == true)
             {
-                if (cmdAddNewRecord.Enabled == true)
-                {
-                    SaveFacultyDetails(false);
-                }
-                else
-                {
-                    SaveFacultyDetails(true);
-                }
+                if (!SaveFacultyDetails(!cmdAddNewRecord.Enabled))
+                    return;
+
                 RepopulateFlag = true;
                 ComboPopulateFlag = true;
                 RepopulateSavedValues();

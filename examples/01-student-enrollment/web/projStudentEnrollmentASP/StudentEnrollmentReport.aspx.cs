@@ -92,12 +92,6 @@ namespace projStudentEnrollmentASP
         }
         private void ManipulateXML()
         {
-            string sql1 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') = @StudentName";
-            if (!chkAllEnrollment.Checked)
-            {
-                sql1 += " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') = @EnrollmentId";
-            }
-
             DataTable dt = new DataTable();
 
             dgvStudent.Columns.Clear();
@@ -112,30 +106,8 @@ namespace projStudentEnrollmentASP
             dt.Columns.Add("MaximumMarks", typeof(int));
             dt.Columns.Add("SecuredMarks", typeof(int));
 
-            DataSet dsManipulateXML1 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
-            dadapter1.SelectCommand.Parameters.Add("@StudentName", SqlDbType.VarChar, -1).Value = cmbStudentName.SelectedItem.Text;
-            if (!chkAllEnrollment.Checked)
-            {
-                dadapter1.SelectCommand.Parameters.Add("@EnrollmentId", SqlDbType.VarChar, 12).Value = cmbEnrollment.SelectedItem.Text;
-            }
-
-            dadapter1.Fill(dsManipulateXML1, "EnrollmentDetails");
-
-            DataSet dsManipulateXML2 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
+            DataSet dsManipulateXML1 = EnrollmentReports.ByStudent(objConn.ConnectSQL(),
+                Convert.ToInt32(cmbStudentName.SelectedItem?.Value), chkAllEnrollment.Checked ? null : cmbEnrollment.SelectedValue);
 
             for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
             {

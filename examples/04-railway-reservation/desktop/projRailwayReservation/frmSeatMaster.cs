@@ -26,7 +26,8 @@ namespace projRailwayReservation
         public static string DestinationStationName;
         private const string SeatPrompt = "--SELECT--";
         private const string BookingFilter =
-            "BookingId = @BookingId AND (TrainId = @TrainId OR (TrainId IS NULL AND @TrainId IS NULL))";
+            "s.BookingId = @BookingId AND (" + RailwayReports.SeatTrainId + " = @TrainId OR (" +
+            RailwayReports.SeatTrainId + " IS NULL AND @TrainId IS NULL))";
 
         private readonly ConnectionPooling connections = new ConnectionPooling();
         private SqlConnection connection;
@@ -71,11 +72,12 @@ SELECT b.BookingId, b.TrainId, b.TrainName, b.BoardingStationName, b.Destination
        CAST(1 AS bit) AS CanSave
 FROM dbo.TrainBookingInfo b
 UNION ALL
-SELECT DISTINCT s.BookingId, s.TrainId, t.TrainName, CAST(NULL AS varchar(max)), CAST(NULL AS varchar(max)),
+SELECT DISTINCT s.BookingId, seat.TrainId, t.TrainName, CAST(NULL AS varchar(max)), CAST(NULL AS varchar(max)),
        CAST(NULL AS varchar(50)), CAST(NULL AS date), CAST(NULL AS date), 0, CAST(0 AS bit)
 FROM dbo.SeatMaster s
-LEFT JOIN dbo.TrainMaster t ON t.TrainId = s.TrainId
-WHERE NOT EXISTS (SELECT 1 FROM dbo.TrainBookingInfo b WHERE b.BookingId = s.BookingId AND b.TrainId = s.TrainId)
+CROSS APPLY (VALUES (" + RailwayReports.SeatTrainId + @")) seat(TrainId)
+LEFT JOIN dbo.TrainMaster t ON t.TrainId = seat.TrainId
+WHERE NOT EXISTS (SELECT 1 FROM dbo.TrainBookingInfo b WHERE b.BookingId = s.BookingId AND b.TrainId = seat.TrainId)
 ORDER BY BookingId, TrainId";
 
             var bookings = new DataTable();
@@ -151,7 +153,7 @@ ORDER BY BookingId, TrainId";
             seats = new DataTable();
             if (booking != null)
             {
-                const string sql = "SELECT SeatNumber, AvailableStatus, PassengerId, ClassType, PerSeatBookingAmount FROM dbo.SeatMaster WHERE ";
+                const string sql = "SELECT SeatNumber, AvailableStatus, PassengerId, ClassType, PerSeatBookingAmount FROM dbo.SeatMaster s WHERE ";
                 using (var command = CreateBookingCommand(sql + BookingFilter + " ORDER BY SeatNumber", booking))
                 using (var adapter = new SqlDataAdapter(command))
                 {
@@ -249,8 +251,8 @@ ORDER BY BookingId, TrainId";
                 BoardingStationName = stationName,
                 DestinationStationName = booking["DestinationStationName"].ToString(),
                 BookingStatus = booking["BookingStatus"].ToString(),
-                BookingDate = ((DateTime)booking["BookingDate"]).ToLongDateString(),
-                DateOfJourney = ((DateTime)booking["DateOfJourney"]).ToLongDateString(),
+                BookingDate = RailwayReports.StoreDate((DateTime)booking["BookingDate"]),
+                DateOfJourney = RailwayReports.StoreDate((DateTime)booking["DateOfJourney"]),
                 TotalBookedAmount = (double)total,
                 objSeat = new List<TrainMaster.StationMaster.ScheduleMaster.BookingMaster.SeatMaster> { seat }
             };
@@ -290,7 +292,7 @@ ORDER BY BookingId, TrainId";
 
         private decimal GetOtherSeatTotal(DataRow booking, SqlTransaction transaction)
         {
-            string sql = "SELECT COALESCE(SUM(PerSeatBookingAmount), 0) FROM dbo.SeatMaster WHERE "
+            string sql = "SELECT COALESCE(SUM(PerSeatBookingAmount), 0) FROM dbo.SeatMaster s WHERE "
                 + BookingFilter + " AND SeatNumber <> @SeatNumber";
             using (var command = CreateBookingCommand(sql, booking, transaction))
             {
@@ -301,7 +303,7 @@ ORDER BY BookingId, TrainId";
 
         private void UpdateBookingTotal(DataRow booking, decimal total, SqlTransaction transaction)
         {
-            string sql = "UPDATE dbo.SeatMaster SET TotalBookedAmount = @Total WHERE " + BookingFilter
+            string sql = "UPDATE s SET TotalBookedAmount = @Total FROM dbo.SeatMaster s WHERE " + BookingFilter
                 + "; UPDATE dbo.TrainBookingInfo SET TotalBookedAmount = @Total WHERE BookingId = @BookingId AND TrainId = @TrainId";
             using (var command = CreateBookingCommand(sql, booking, transaction))
             {
@@ -334,10 +336,10 @@ ORDER BY BookingId, TrainId";
             {
                 total = GetOtherSeatTotal(booking, transaction) + amount;
                 string xml = GenerateSeatXml(booking, passenger, amount, total);
-                string sql = @"UPDATE dbo.SeatMaster
+                string sql = @"UPDATE s
 SET AvailableStatus = @Status, PassengerId = @PassengerId, PassengerName = @PassengerName,
     ClassType = @ClassType, PerSeatBookingAmount = @Fare, TotalBookedAmount = @Total, SeatMasterIdDet = @SeatXml
-WHERE SeatNumber = @SeatNumber AND " + BookingFilter + @";
+FROM dbo.SeatMaster s WHERE SeatNumber = @SeatNumber AND " + BookingFilter + @";
 IF @@ROWCOUNT = 0
     INSERT dbo.SeatMaster (SeatNumber, BookingId, TrainId, AvailableStatus, PassengerId, PassengerName,
                            ClassType, PerSeatBookingAmount, TotalBookedAmount, SeatMasterIdDet)
@@ -373,7 +375,7 @@ IF @@ROWCOUNT = 0
             {
                 decimal total = GetOtherSeatTotal(booking, transaction);
                 using (var command = CreateBookingCommand(
-                    "DELETE dbo.SeatMaster WHERE SeatNumber = @SeatNumber AND " + BookingFilter + "; SELECT @@ROWCOUNT",
+                    "DELETE s FROM dbo.SeatMaster s WHERE SeatNumber = @SeatNumber AND " + BookingFilter + "; SELECT @@ROWCOUNT",
                     booking, transaction))
                 {
                     command.Parameters.Add("@SeatNumber", SqlDbType.VarChar, 50).Value = SelectedSeatNumber;

@@ -71,7 +71,7 @@ namespace projStudentEnrollment
 
             cmbStudentName.DataSource = dsPopulateGrid.Tables["StudentDetails"];
             cmbStudentName.DisplayMember = "StudentName";
-            cmbStudentName.ValueMember = "StudentMaster.StudentId";
+            cmbStudentName.ValueMember = "StudentId";
 
             cmbStudentName.SelectedIndex = 0;
 
@@ -351,13 +351,15 @@ namespace projStudentEnrollment
                     {
                         AssignValuesToAllControls();
 
-                        int rowIndex = objStudent.StudentId - 1; // Example: Third row
-
                         dgvStudentMaster.MultiSelect = false;
-
-                        dgvStudentMaster.Rows[rowIndex].Selected = true;
-
-                        //dgvStudentMaster.CurrentCell = dgvStudentMaster.Rows[rowIndex].Cells[0];
+                        foreach (DataGridViewRow row in dgvStudentMaster.Rows)
+                        {
+                            if (!row.IsNewRow && Equals(row.Cells["StudentId"].Value, cmbStudentName.SelectedValue))
+                            {
+                                row.Selected = true;
+                                break;
+                            }
+                        }
 
                         PopulateEnrollment();
 
@@ -492,76 +494,27 @@ namespace projStudentEnrollment
 
         }
 
-        public DataRow GetSubjectCodeDetails(int EnrollmentId)
+        public DataRow GetSubjectCodeDetails(int EnrollmentId, int studentId)
         {
+            // Different students can share an enrollment number. Show each subject once.
+            const string sql = @"
+SELECT DISTINCT s.*
+FROM dbo.SubjectCodeMaster AS s
+INNER JOIN dbo.EnrollmentMaster AS e ON e.SubjectCode = s.SubjectCode
+WHERE e.EnrollmentId = @EnrollmentId AND e.StudentId = @StudentId
+ORDER BY s.SubjectCode";
+
             dsSubjectCode = new DataSet();
-            DataTable dt = new DataTable();
-            DataTable dtFirst = new DataTable();
-            DataTable dtLast = new DataTable();
-
-            string sql;
-
-            if (connSQL.State == ConnectionState.Closed)
+            using (var adapter = new SqlDataAdapter(sql, objConn.ConnectSQL()))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                adapter.SelectCommand.Parameters.Add("@EnrollmentId", SqlDbType.Int).Value = EnrollmentId;
+                adapter.SelectCommand.Parameters.Add("@StudentId", SqlDbType.Int).Value = studentId;
+                adapter.Fill(dsSubjectCode, "SubjectCode");
             }
 
-            using (conn)
-            {
-
-                string sql1 = "select SubjectCodeMaster.* from EnrollmentMaster,SubjectCodeMaster where EnrollmentMaster.SubjectCode = SubjectCodeMaster.SubjectCode and EnrollmentId = " + EnrollmentId + " order by SubjectCodeMaster.SubjectCode";
-
-                //string sql2 = "select * from EnrollmentMaster order by SubjectCode";
-
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(sql1, connSQL))
-                {
-                    cmd.Parameters.AddWithValue("SubjectCode", EnrollmentId);
-                    using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
-                    {
-                        //conn.Open();
-                        adapter.Fill(dt);
-
-                        if (dt.Rows.Count == 0)
-                        {
-                            pnlScroll.Enabled = false;
-                            return null;
-                        }
-                        else
-                        {
-                            pnlScroll.Enabled = true;
-                        }
-                        conn.Close();
-                    }
-                }
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(sql1, connSQL))
-                {
-                    cmd.Parameters.AddWithValue("SubjectCode", EnrollmentId);
-                    using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
-                    {
-                        System.Data.SqlClient.SqlCommand cmdAll = new System.Data.SqlClient.SqlCommand(sql1, connSQL);
-                        SqlDataAdapter adapterAll = new SqlDataAdapter(cmdAll);
-
-                        adapterAll.Fill(dsSubjectCode, "SubjectCode");
-
-                        if (dt.Rows.Count == 0)
-                        {
-                            pnlScroll.Enabled = false;
-                            return null;
-                        }
-                        else
-                        {
-                            pnlScroll.Enabled = true;
-                        }
-                        conn.Close();
-                    }
-
-                }
-
-                return dt.Rows[0];
-
-            }
-
+            DataRowCollection rows = dsSubjectCode.Tables["SubjectCode"].Rows;
+            pnlScroll.Enabled = rows.Count > 0;
+            return rows.Count == 0 ? null : rows[0];
         }
 
         private void PopulateEnrollment()
@@ -578,13 +531,14 @@ namespace projStudentEnrollment
 
                 StudentComboPopulateFlag = false;
 
-                //cmbStudentName.SelectedValue = dgvStudentMaster.CurrentCell.RowIndex; 
+                if (dgvStudentMaster.SelectedRows.Count == 0 || dgvStudentMaster.SelectedRows[0].IsNewRow)
+                    return;
 
-                //Application.DoEvents();
+                int studentId = Convert.ToInt32(dgvStudentMaster.SelectedRows[0].Cells["StudentId"].Value);
+                if (!Equals(cmbStudentName.SelectedValue, studentId))
+                    cmbStudentName.SelectedValue = studentId;
 
-                cmbStudentName.SelectedIndex = dgvStudentMaster.SelectedRows[0].Index;
-
-                GetEnrollment(Convert.ToInt32(cmbStudentName.SelectedValue.ToString()));
+                GetEnrollment(studentId);
 
                 if (dsEnrollmentMaster.Tables.Count > 0)
                 {
@@ -903,7 +857,12 @@ WHERE StudentId = @StudentId;";
 
                 //StudentComboPopulateFlag = true;
 
-                GetSubjectCodeDetails(Convert.ToInt32(dgvEnrollmentMaster.Rows[e.RowIndex].Cells[0].Value.ToString()));
+                DataGridViewRow enrollment = dgvEnrollmentMaster.Rows[e.RowIndex];
+                if (enrollment.IsNewRow)
+                    return;
+
+                GetSubjectCodeDetails(Convert.ToInt32(enrollment.Cells["EnrollmentId"].Value),
+                    Convert.ToInt32(enrollment.Cells["StudentId"].Value));
 
                 if (dsSubjectCode.Tables.Count > 0)
                 {

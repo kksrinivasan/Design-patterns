@@ -37,17 +37,10 @@ namespace projRailwayReservation
                 return;
             }
 
-            string sql1;
+            if (cmbTrainName.SelectedValue == null)
+                return;
 
-            if (chkAllDates.Checked == true)
-            {
-                sql1 = "select SeatMasterIdDet from SeatMaster where SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + cmbTrainName.Text.ToString() + "'";
-            }
-            else
-            {
-                sql1 = "select SeatMasterIdDet from SeatMaster where SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + cmbTrainName.Text.ToString() + "' and ";
-                sql1 = sql1 + " SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/DateOfJourney)[1]', 'varchar(max)') like '" + dtpDateOfJourney.Value.ToLongDateString() + "'";
-            }
+            DateTime? journeyDate = chkAllDates.Checked ? (DateTime?)null : dtpDateOfJourney.Value.Date;
 
             dgvTrainPassengerReport.Columns.Clear();
             dgvTrainPassengerReport.Rows.Clear();
@@ -61,23 +54,12 @@ namespace projRailwayReservation
             dgvTrainPassengerReport.Columns.Add("Age", "Age");
             dgvTrainPassengerReport.Columns.Add("Address", "Address");
 
-            DataSet dsManipulateXML1 = new DataSet();
+            DataTable results = RailwayReports.GetSeats(objConn.ConnectSQL(), Convert.ToInt32(cmbTrainName.SelectedValue),
+                null, journeyDate);
 
-            if (connSQL.State == ConnectionState.Closed)
+            for (int m = 0; m < results.Rows.Count; m++)
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
-
-            dadapter1.Fill(dsManipulateXML1, "SeatBooking");
-
-            for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
-            {
-                string strBookingMaster = "";
-
-                strBookingMaster = dsManipulateXML1.Tables[0].Rows[m]["SeatMasterIdDet"].ToString();
+                string strBookingMaster = results.Rows[m]["SeatMasterIdDet"].ToString();
 
                 var serializer = new XmlSerializer(typeof(TrainMaster));
 

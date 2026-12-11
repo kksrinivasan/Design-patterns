@@ -129,35 +129,8 @@ namespace projStudentEnrollment
 
         private void ManipulateXML()
         {
-            string sql1 = "";
-
-            string sql2 = "";
-
-            string sql3 = "";
-
-            if (chkEnrollment.Checked == true)
-            {
-                sql3 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/objSubjectFaculty/SubjectFacultyMaster/FacultyName)[1]', 'varchar(max)') like '" + cmbFacultyName.Text.ToString() + "'";
-            }
-            else
-            {
-                sql3 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/objSubjectFaculty/SubjectFacultyMaster/FacultyName)[1]', 'varchar(max)') like '" + cmbFacultyName.Text.ToString() + "'";
-
-                sql3 = sql3 + " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-
-            }
-
-            DataSet dsManipulateXML3 = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter3 = new SqlDataAdapter(sql3, connSQL);
-
-            dadapter3.Fill(dsManipulateXML3, "EnrollmentDetails");
+            DataSet dsManipulateXML3 = EnrollmentReports.ByFaculty(objConn.ConnectSQL(),
+                cmbFacultyName.Text, chkEnrollment.Checked ? null : cmbEnrollment.Text);
 
             dgvFaculty.Columns.Clear();
             dgvFaculty.Rows.Clear();
