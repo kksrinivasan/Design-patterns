@@ -16,6 +16,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v6
       - uses: microsoft/setup-msbuild@v3
         with:
           msbuild-architecture: x64
@@ -214,3 +215,8 @@ jobs:
           dotnet build (Join-Path $scratch 'EmailSourceProbe.csproj') --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Standalone email source failed to compile.' }
           Write-Host 'PASS: standalone email source compiled without sending mail'
+
+      - name: Verify the reported reader bugs from the downloaded ZIP
+        if: always() && steps.database.outcome == 'success'
+        shell: powershell
+        run: .\.github\scripts\check-reader-findings.ps1
