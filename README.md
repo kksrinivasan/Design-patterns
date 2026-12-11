@@ -1,69 +1,61 @@
-# Design Patterns Using C# — Companion Code
+# Design Patterns Using C# — Code for book readers
 
-This repository is the practical companion to *Design Patterns Using C#*. It contains the four worked case studies from the book, their database scripts, and both desktop and web versions where the book uses them.
+Find the example for the chapter you’re reading, then follow its guide to run it on Windows. You can browse the code on GitHub from any computer.
 
-## What is included
+## 1. Find your chapter
 
-| Book case study | Code folder | Applications |
-|---|---|---|
-| Student Enrollment | `examples/01-student-enrollment` | Windows Forms and ASP.NET Web Forms |
-| BACH Flower | `examples/02-bach-flower` | Class library and Windows Forms facade |
-| Shakthi Astrology | `examples/03-shakthi-astrology` | Windows Forms |
-| Railway Reservation | `examples/04-railway-reservation` | Windows Forms and ASP.NET Web Forms |
+| Chapter in the book | Example and run guide | Database script |
+| --- | --- | --- |
+| Creational Design Patterns | [Student Enrollment](examples/01-student-enrollment/README.md) (desktop and web) | [Student Enrollment setup.sql](examples/01-student-enrollment/database/setup.sql) |
+| Structural Design Patterns | [BACH Flower](examples/02-bach-flower/README.md) (desktop) | [BACH Flower setup.sql](examples/02-bach-flower/database/setup.sql) |
+| Behavioral Design Patterns | [Shakthi Astrology](examples/03-shakthi-astrology/README.md) (desktop) | [Shakthi Astrology setup.sql](examples/03-shakthi-astrology/database/setup.sql) |
+| Railway Reservation System | [Railway Reservation](examples/04-railway-reservation/README.md) (desktop and web) | [Railway Reservation setup.sql](examples/04-railway-reservation/database/setup.sql) |
 
-The privacy-reviewed publication candidate is [book/Design Patterns Using CSharp - Publication Candidate.docx](book/Design%20Patterns%20Using%20CSharp%20-%20Publication%20Candidate.docx). See [BOOK-CODE-MAP.md](BOOK-CODE-MAP.md) for the chapter-to-project map.
+## 2. Download the code
 
-## Requirements
+[Download all examples as a ZIP](https://github.com/kksrinivasan/Design-patterns/archive/refs/heads/main.zip). You can also use **Code → Download ZIP** at the top of this page. The repository is public and the download works without a GitHub account.
 
-- Windows 10 or 11
-- Visual Studio 2022 with these workloads:
-  - .NET desktop development
-  - ASP.NET and web development
-- .NET Framework 4.7.2 and 4.8 developer packs
-- SQL Server 2019 or later, or SQL Server Express, with an instance named `SQLEXPRESS`
-- SQL Server Management Studio (recommended for running the setup scripts)
-- Microsoft Word only for the BACH Flower document-export example
+On Windows, right-click the ZIP and choose **Extract All**. Open the extracted folder to find the four examples under `examples`.
 
-These are classic .NET Framework Windows examples. They do not run natively on macOS or Linux.
+## 3. Run your example
 
-## Quick start
+### What you need on Windows
 
-1. Download the repository and extract it to a normal folder (not inside a ZIP preview).
-2. Open SQL Server Management Studio and connect to `.\SQLEXPRESS` using Windows Authentication.
-3. Run the `database/setup.sql` file inside the example you want to use.
-4. Open that example's solution in Visual Studio.
-5. Choose **Build > Rebuild Solution**.
-6. Press **F5** to run it.
+- **Windows 10 or 11**. To run the examples from a Mac or Linux computer, use a Windows machine or virtual machine.
+- **Visual Studio 2022**, version 17.14, with the **.NET desktop development** and **ASP.NET and web development** workloads. Install the **.NET Framework 4.7.2 and 4.8 developer packs** as well. [Visual Studio 2022 downloads](https://learn.microsoft.com/en-us/visualstudio/releases/2022/release-history)
+- **SQL Server 2019 or later**, including SQL Server Express. The example settings expect a local instance named `SQLEXPRESS`. Install **SQL Server Management Studio (SSMS)** to run the setup script.
+- **Microsoft Word** for the optional BACH Flower document export.
 
-Each example has its own README with the exact solution and database names.
+### Start the application
 
-## Database and output configuration
+1. Open SSMS and connect to `.\SQLEXPRESS` using **Windows Authentication**.
+2. In SSMS, open and execute `database/setup.sql` from the example’s folder. It creates the database and loads fictional sample data.
+3. In Visual Studio, choose **File → Open → Project/Solution** and select the `.sln` or `.slnx` file listed in the example’s guide. If the example has desktop and web versions, choose the one you want to run.
+4. Restore NuGet packages if prompted, choose **Build → Rebuild Solution**, then press **F5**. Check the example’s guide for any demo login and where it saves reports.
 
-The included config files expect `.\SQLEXPRESS` and Windows Authentication. To use another SQL Server, either edit the named connection string in that application's `App.config` or `Web.config`, or set the corresponding environment variable:
+For example, to run **Student Enrollment on the desktop**, execute `examples/01-student-enrollment/database/setup.sql`, then open `examples/01-student-enrollment/desktop/projStudentEnrollment.slnx` in Visual Studio.
 
-- `COMPANION_STUDENTENROLLMENT_CONNECTION_STRING`
-- `COMPANION_BACHFLOWER_CONNECTION_STRING`
-- `COMPANION_SHAKTHIJOTHIDAM_CONNECTION_STRING`
-- `COMPANION_RAILWAYRESERVATION_CONNECTION_STRING`
+## Settings and troubleshooting
 
-Generated reports are written to `Documents\DesignPatternsUsingCSharp\Output`. Set `COMPANION_OUTPUT_DIR` to use another folder.
+- **SQL Server connection.** Check that your local SQL Server instance is running and that SSMS can connect with Windows Authentication. For another server or instance, edit the named connection string in the application’s `App.config` or `Web.config`, or set its environment variable.
+  - Student Enrollment uses `COMPANION_STUDENTENROLLMENT_CONNECTION_STRING`.
+  - BACH Flower uses `COMPANION_BACHFLOWER_CONNECTION_STRING`.
+  - Shakthi Astrology uses `COMPANION_SHAKTHIJOTHIDAM_CONNECTION_STRING`.
+  - Railway Reservation uses `COMPANION_RAILWAYRESERVATION_CONNECTION_STRING`.
+- **Railway desktop booking.** Creating a new booking can fail with the supplied sample ID `BOOK-001`. The current booking code expects a letter followed by digits.
+- **Report files.** The default folder is `Documents\DesignPatternsUsingCSharp\Output`. Set `COMPANION_OUTPUT_DIR` to choose another folder.
+- **Shakthi Astrology SMS.** To try the optional Textlocal feature, set `COMPANION_SHAKTHI_SMS_API_KEY` to your own key on your computer. Keep it out of source code and Git.
 
-The optional Textlocal SMS feature in the Shakthi Astrology example requires your own API key in `COMPANION_SHAKTHI_SMS_API_KEY`. Do not place API keys in source files or configuration committed to Git.
+## Build and verification
 
-## Verify all projects
-
-On Windows, open PowerShell in the repository root and run:
+GitHub Actions builds all seven projects on Windows and checks project links and database scripts. To run the same checks locally, open PowerShell in the extracted folder and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Verify-Companion.ps1
 ```
 
-This restores NuGet packages, checks the database scripts, and builds all seven projects. A GitHub Actions workflow runs the same checks for every push.
+The [manual Windows checklist](WINDOWS-VERIFICATION.md) records the remaining application and database checks.
 
-## Important notes
+## Book and licence
 
-- The examples are educational and retain the structure used to demonstrate the book's design patterns. They are not production systems.
-- All sample names and records are fictional. Do not enter real personal, medical, travel, or financial information.
-- The source code and supporting scripts are available under the [MIT License](LICENSE). The book manuscript is not covered by the software licence; see [NOTICE.md](NOTICE.md).
-- The applications have passed compiler-level checks, but the final manual Windows checks listed in [WINDOWS-VERIFICATION.md](WINDOWS-VERIFICATION.md) are still outstanding.
-- The public companion repository is [github.com/kksrinivasan/Design-patterns](https://github.com/kksrinivasan/Design-patterns).
+The repository includes the [publication candidate manuscript](book/Design%20Patterns%20Using%20CSharp%20-%20Publication%20Candidate.docx) and the [book-to-code map](BOOK-CODE-MAP.md). Use the fictional sample data when running the examples. The [MIT licence](LICENSE) covers the source code and scripts. See the [rights notice](NOTICE.md) for the manuscript terms.
