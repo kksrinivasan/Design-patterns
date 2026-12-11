@@ -95,16 +95,41 @@ BEGIN
         (1, 'Dr Casey Rowan', '10:00', 50.00, CAST(GETDATE() AS date), 'Jamie Quinn', 0);
 END;
 
+-- The patient form reads each remedy as a named dosage attribute.
+DECLARE @DemoMedicineXml nvarchar(max) = N'<PatientMedicineDetails
+    PatientId="1" PatientName="Jamie Quinn" DoctorId="1" DoctorsName="Dr Casey Rowan"
+    ConsultedDate1="{date}"
+    AGRIMONY="" ASPEN="" BEECH="" CENTAURY="" CERATO="" CHERRYPLUM=""
+    CHESTNUTBUD="" CHICORY="" CLEMATIS="" CRABAPPLE="" ELM="" GENTIAN=""
+    GORSE="" HEATHER="" HOLLY="" HONEYSUCKLE="" HORNBEAM="" IMPATIENS=""
+    LARCH="" MIMULUS="" />';
+
+DECLARE @DemoConsultationDate date = CAST(GETDATE() AS date);
+
 IF NOT EXISTS (SELECT 1 FROM dbo.PATIENTMASTER1 WHERE PatientId = 1)
 BEGIN
     INSERT dbo.PATIENTMASTER1
         (PatientId, PatientName, ConsultedDate1, Symptoms, Diagnosis,
          SuggestedMedicines, IsDeleted, DoctorsName, PatientMedicine1, DoctorId)
     VALUES
-        (1, 'Jamie Quinn', CAST(GETDATE() AS date), 'Fictional demonstration record',
+        (1, 'Jamie Quinn', @DemoConsultationDate, 'Fictional demonstration record',
          'Educational example only', 'Mimulus', 0, 'Dr Casey Rowan',
-         N'<Medicines><Medicine>Mimulus</Medicine></Medicines>', 1);
+         REPLACE(@DemoMedicineXml, N'{date}', CONVERT(nvarchar(10), @DemoConsultationDate, 23)), 1);
 END;
+
+-- Repair only the original fictional row when rerunning setup on an older database.
+DECLARE @LegacyDemoMedicine xml = N'<Medicines><Medicine>Mimulus</Medicine></Medicines>';
+
+UPDATE dbo.PATIENTMASTER1
+SET PatientMedicine1 = REPLACE(@DemoMedicineXml, N'{date}', CONVERT(nvarchar(10), ConsultedDate1, 23))
+WHERE PatientId = 1 AND DoctorId = 1 AND IsDeleted = 0
+  AND CONVERT(varbinary(max), PatientName) = CONVERT(varbinary(max), 'Jamie Quinn')
+  AND CONVERT(varbinary(max), Symptoms) = CONVERT(varbinary(max), 'Fictional demonstration record')
+  AND CONVERT(varbinary(max), Diagnosis) = CONVERT(varbinary(max), 'Educational example only')
+  AND CONVERT(varbinary(max), SuggestedMedicines) = CONVERT(varbinary(max), 'Mimulus')
+  AND CONVERT(varbinary(max), DoctorsName) = CONVERT(varbinary(max), 'Dr Casey Rowan')
+  AND CONVERT(varbinary(max), CONVERT(nvarchar(max), PatientMedicine1)) =
+      CONVERT(varbinary(max), CONVERT(nvarchar(max), @LegacyDemoMedicine));
 GO
 
 PRINT 'BachFlowerXMLDB is ready.';

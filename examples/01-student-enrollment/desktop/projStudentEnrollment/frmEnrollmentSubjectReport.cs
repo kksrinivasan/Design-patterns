@@ -134,7 +134,7 @@ namespace projStudentEnrollment
             {
                 sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
 
-                sql2 = sql2 + " and EnrollmentIdDet.value('(Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
+                sql2 = sql2 + " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
             }
 
             SqlDataAdapter dadapter = new SqlDataAdapter(sql2, connSQL);

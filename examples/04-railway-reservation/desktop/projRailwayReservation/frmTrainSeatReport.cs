@@ -30,6 +30,7 @@ namespace projRailwayReservation
         public frmTrainSeatReport()
         {
             InitializeComponent();
+            chkAllDates.CheckedChanged += (sender, e) => PopulateGrid();
         }
 
         private void PopulateGrid()
@@ -39,18 +40,9 @@ namespace projRailwayReservation
                 return;
             }
 
-            string sql1;
-
-            if (chkAllDates.Checked == true)
+            if (cmbTrainName.SelectedValue == null || cmbAvailableStatus.SelectedIndex < 0)
             {
-                sql1 = "select SeatMasterIdDet from SeatMaster where SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + cmbTrainName.Text.ToString() + "' and ";
-                sql1 = sql1 + " SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/objSeat/SeatMaster/AvailabilityStatus)[1]', 'varchar(max)') like '" + cmbAvailableStatus.Text.ToString() + "'";
-            }
-            else
-            {
-                sql1 = "select SeatMasterIdDet from SeatMaster where SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + cmbTrainName.Text.ToString() + "' and ";
-                sql1 = sql1 + " SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/objSeat/SeatMaster/AvailabilityStatus)[1]', 'varchar(max)') like '" + cmbAvailableStatus.Text.ToString() + "' and";
-                sql1 = sql1 + " SeatMasterIdDet.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/DateOfJourney)[1]', 'varchar(max)') like '" + dtpDateOfJourney.Value.ToShortDateString() + "'";
+                return;
             }
 
             dgvTrainSeatBookingMaster.Columns.Clear();
@@ -66,23 +58,21 @@ namespace projRailwayReservation
             dgvTrainSeatBookingMaster.Columns.Add("DateOfJourney", "DateOfJourney");
             dgvTrainSeatBookingMaster.Columns.Add("PassengerName", "PassengerName");
 
-            DataSet dsManipulateXML1 = new DataSet();
-
             if (connSQL.State == ConnectionState.Closed)
             {
                 connSQL = objConn.ConnectSQL();
                 connSQL.Open();
             }
 
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
+            DateTime? journeyDate = chkAllDates.Checked ? (DateTime?)null : dtpDateOfJourney.Value.Date;
+            DataTable results = RailwayReports.GetSeats(connSQL, Convert.ToInt32(cmbTrainName.SelectedValue),
+                cmbAvailableStatus.Text, journeyDate);
 
-            dadapter1.Fill(dsManipulateXML1, "SeatBooking");
-
-            for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
+            for (int m = 0; m < results.Rows.Count; m++)
             {
                 string strBookingMaster = "";
 
-                strBookingMaster = dsManipulateXML1.Tables[0].Rows[m]["SeatMasterIdDet"].ToString();
+                strBookingMaster = results.Rows[m]["SeatMasterIdDet"].ToString();
 
                 var serializer = new XmlSerializer(typeof(TrainMaster));
 
@@ -166,6 +156,11 @@ namespace projRailwayReservation
 
         private void dtpDateOfJourney_ValueChanged(object sender, EventArgs e)
         {
+            if (chkAllDates.Checked)
+            {
+                chkAllDates.Checked = false;
+                return;
+            }
             PopulateGrid();
         }
 

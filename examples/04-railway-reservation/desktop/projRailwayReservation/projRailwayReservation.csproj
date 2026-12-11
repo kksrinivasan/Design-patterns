@@ -148,6 +148,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="TrainMaster.cs" />
+    <Compile Include="..\..\RailwayReports.cs" Link="RailwayReports.cs" />
     <Compile Include="TrainPassengerReport.cs">
       <SubType>Form</SubType>
     </Compile>

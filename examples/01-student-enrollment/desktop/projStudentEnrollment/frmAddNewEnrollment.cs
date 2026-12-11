@@ -387,16 +387,8 @@ namespace projStudentEnrollment
 
         }
 
-        private void SaveEnrollmentDetails(bool IsNewRecord)
+        private bool SaveEnrollmentDetails()
         {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string ValueSQL = "";
-            OleDbTransaction transaction;
-            SqlTransaction sqlTransaction;
-
-            int EnrollmentIdGenerated;
-
             Student objNestedStudent = new Student();
 
             Enrollment objEnrollment = new Enrollment();
@@ -450,10 +442,12 @@ namespace projStudentEnrollment
 
             string xml;
             using (var stream = new StringWriter())
-            using (var writer = XmlWriter.Create(stream, settings))
             {
-                var serializerOld = new XmlSerializer(objNestedStudent.GetType());
-                serializerOld.Serialize(writer, objNestedStudent, emptyNamespaces);
+                using (var writer = XmlWriter.Create(stream, settings))
+                {
+                    var serializer = new XmlSerializer(typeof(Student));
+                    serializer.Serialize(writer, objNestedStudent, emptyNamespaces);
+                }
                 xml = stream.ToString();
             }
 
@@ -463,33 +457,47 @@ namespace projStudentEnrollment
                 connSQL.Open();
             }
 
-            sqlTransaction = connSQL.BeginTransaction();
+            const string insertSql = @"INSERT INTO EnrollmentMaster
+                (EnrollmentId, StudentId, StudentName, SubjectCode, SubjectName, FacultyId, FacultyName,
+                 TotalMarks, SecuredMarks, EnrollmentIdDet)
+                SELECT @EnrollmentId, @StudentId, @StudentName, @SubjectCode, @SubjectName, @FacultyId, @FacultyName,
+                       @TotalMarks, @SecuredMarks, @EnrollmentIdDet
+                WHERE NOT EXISTS
+                (
+                    SELECT 1 FROM EnrollmentMaster WITH (UPDLOCK, HOLDLOCK)
+                    WHERE EnrollmentId = @EnrollmentId
+                )";
 
-            if (IsNewRecord == true)
+            using (connSQL)
+            using (var command = new SqlCommand(insertSql, connSQL))
             {
-                //InsertSQL = "Insert into EnrollmentMaster (EnrollmentId,StudentId,SubjectCode,FacultyId,EnrollmentIdDet) values (" + objNestedStudent.objStudentEnrollment[0].EnrollmentId + "," + Convert.ToInt32(txtStudentId.Text.ToString()) + "," + Convert.ToInt32(txtSubjectCodeId.Text.ToString()) + "," + Convert.ToInt32(txtFacultyId.Text.ToString()) + ",'" + xml + "')";
-
-                InsertSQL = "Insert into EnrollmentMaster (EnrollmentId,StudentId,StudentName,SubjectCode,SubjectName,FacultyId,FacultyName,TotalMarks,SecuredMarks,EnrollmentIdDet) values (" + objNestedStudent.objStudentEnrollment[0].EnrollmentId + "," + Convert.ToInt32(txtStudentId.Text.ToString()) + ",'" + cmbStudentName.Text.ToString() + "'," + Convert.ToInt32(txtSubjectCodeId.Text.ToString()) + ",'" + cmbSubjectName.Text.ToString() + "'," + Convert.ToInt32(txtFacultyId.Text.ToString()) + ",'" + cmbFacultyName.Text.ToString() + "'," + Convert.ToSingle(txtMaximumMarks.Text) + "," + Convert.ToSingle(txtSecuredMarks.Text) + ",'" + xml + "')";
-
-                using (connSQL)
-                {
-                    using (SqlCommand cmd = new SqlCommand(InsertSQL, connSQL, sqlTransaction))
-                    {
-                        cmd.ExecuteNonQuery();
-                        sqlTransaction.Commit();
-                        conn.Close();
-                    }
-                }
+                command.Parameters.Add("@EnrollmentId", SqlDbType.Int).Value = objEnrollment.EnrollmentId;
+                command.Parameters.Add("@StudentId", SqlDbType.Int).Value = objEnrollment.StudentId;
+                command.Parameters.Add("@StudentName", SqlDbType.VarChar, 255).Value = objEnrollment.StudentName;
+                command.Parameters.Add("@SubjectCode", SqlDbType.Int).Value = objEnrollmentSubjectCode.SubjectCode;
+                command.Parameters.Add("@SubjectName", SqlDbType.VarChar, 255).Value = objEnrollmentSubjectCode.SubjectName;
+                command.Parameters.Add("@FacultyId", SqlDbType.Int).Value = objEnrollmentSubjectFacultyMaster.FacultyId;
+                command.Parameters.Add("@FacultyName", SqlDbType.VarChar, 255).Value = objEnrollmentSubjectFacultyMaster.FacultyName;
+                command.Parameters.Add("@TotalMarks", SqlDbType.Int).Value = objEnrollmentSubjectCode.MaxMarks;
+                command.Parameters.Add("@SecuredMarks", SqlDbType.Int).Value = objEnrollmentSubjectCode.SecuredMarks;
+                command.Parameters.Add("@EnrollmentIdDet", SqlDbType.Xml).Value = xml;
+                return command.ExecuteNonQuery() == 1;
             }
-
-
         }
 
         private void cmdSaveNewRecord_Click(object sender, EventArgs e)
         {
             if (ValidateEnrollmentDetails() == true)
             {
-                SaveEnrollmentDetails(true);
+                if (!SaveEnrollmentDetails())
+                {
+                    using (new BoldMessageBox(this))
+                    {
+                        MessageBox.Show(this, "That enrollment number is already in use. Close this form and open Add New Enrollment again.",
+                            "Enrollment number in use", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    return;
+                }
 
                 RepopulateFlag = true;
                 EnrollmentComboPopulateFlag = true;

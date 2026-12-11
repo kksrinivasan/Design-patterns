@@ -8,6 +8,10 @@ The repository is organised by the book's four domains rather than by file type.
 
 External-service secrets must be loaded at runtime through `CompanionConfiguration.GetRequiredEnvironmentVariable(...)`. They must never be stored in source files or committed application configuration.
 
+## Railway reports
+
+Both Railway projects link to `examples/04-railway-reservation/RailwayReports.cs` so desktop and web reports use the same booking and seat filters.
+
 ## Original-code preservation
 
 This companion directory is a new working copy. The manuscript and source folders outside this directory are the untouched originals. Generated folders (`bin`, `obj`, `packages`, `.vs`) are excluded and are recreated by Visual Studio or NuGet.

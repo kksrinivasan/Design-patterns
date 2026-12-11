@@ -120,23 +120,14 @@ namespace projRailwayReservation
 
         private void PopulateGrid()
         {
-            if (PopulateFlag == true)
+            if (PopulateFlag || TrainComboPopulateFlag || cmbStationName.SelectedValue == null)
             {
                 return;
             }
 
-            string sql1;
-
-            if (chkAllDates.Checked == true)
+            if (cmbTrainName.SelectedValue == null)
             {
-                sql1 = "select TrainIdBookingIdDetXML from TrainBookingInfo where TrainIdBookingIdDetXML.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + cmbTrainName.Text.ToString() + "' and ";
-                sql1 = sql1 + "TrainIdBookingIdDetXML.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/StationName)[1]', 'varchar(max)') like '" + cmbStationName.Text.ToString() + "'";
-            }
-            else
-            {
-                sql1 = "select TrainIdBookingIdDetXML from TrainBookingInfo where TrainIdBookingIdDetXML.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/TrainName)[1]', 'varchar(max)') like '" + cmbTrainName.Text.ToString() + "' and ";
-                sql1 = sql1 + "TrainIdBookingIdDetXML.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/StationName)[1]', 'varchar(max)') like '" + cmbStationName.Text.ToString() + "' and ";
-                sql1 = sql1 + "TrainIdBookingIdDetXML.value('(TrainMaster/objStation/StationMaster/objSchedule/ScheduleMaster/objBooking/BookingMaster/DateOfJourney)[1]', 'varchar(max)') like '" + dtpDateOfJourney.Value.ToShortDateString() + "'";
+                return;
             }
 
             dgvTrainBookingMaster.Columns.Clear();
@@ -151,23 +142,21 @@ namespace projRailwayReservation
             dgvTrainBookingMaster.Columns.Add("BookingDate", "BookingDate");
             dgvTrainBookingMaster.Columns.Add("DateOfJourney", "DateOfJourney");
 
-            DataSet dsManipulateXML1 = new DataSet();
-
             if (connSQL.State == ConnectionState.Closed)
             {
                 connSQL = objConn.ConnectSQL();
                 connSQL.Open();
             }
 
-            SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
+            DateTime? journeyDate = chkAllDates.Checked ? (DateTime?)null : dtpDateOfJourney.Value.Date;
+            DataTable results = RailwayReports.GetBookings(connSQL, Convert.ToInt32(cmbTrainName.SelectedValue),
+                cmbStationName.Text, journeyDate);
 
-            dadapter1.Fill(dsManipulateXML1, "TrainBooking");
-
-            for (int m = 0; m < dsManipulateXML1.Tables[0].Rows.Count; m++)
+            for (int m = 0; m < results.Rows.Count; m++)
             {
                 string strBookingMaster = "";
 
-                strBookingMaster = dsManipulateXML1.Tables[0].Rows[m]["TrainIdBookingIdDetXML"].ToString();
+                strBookingMaster = results.Rows[m]["TrainIdBookingIdDetXML"].ToString();
 
                 var serializer = new XmlSerializer(typeof(TrainMaster));
 
@@ -266,6 +255,11 @@ namespace projRailwayReservation
 
         private void dtpDateOfJourney_ValueChanged(object sender, EventArgs e)
         {
+            if (chkAllDates.Checked)
+            {
+                chkAllDates.Checked = false;
+                return;
+            }
             PopulateGrid();
         }
     }

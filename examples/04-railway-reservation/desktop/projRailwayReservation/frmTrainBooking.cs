@@ -22,7 +22,6 @@ namespace projRailwayReservation
 
         SqlConnection connSQL = new SqlConnection();
 
-        DataSet dsBookingIdgenerated = new DataSet();
 
         Boolean ComboTrainPopulateFLag;
         public frmTrainBooking()
@@ -69,63 +68,45 @@ namespace projRailwayReservation
             
         }
 
-        private string FetchMaxBookingIdGenerated()
+        private string GetNextBookingId()
         {
-            dsBookingIdgenerated = new DataSet();
-
-            string sql = "Select BookingId from SeatMaster order by BookingId desc";
-
-            connSQL.Dispose();
-
-            if (connSQL.State == ConnectionState.Closed)
+            using (var connection = new ConnectionPooling().ConnectSQL())
+            using (var command = new SqlCommand("SELECT NEXT VALUE FOR dbo.RailwayBookingNumber", connection))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                connection.Open();
+                long number = Convert.ToInt64(command.ExecuteScalar());
+                return "B" + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
-
-            using (connSQL)
-            {
-                using (SqlCommand cmd = new SqlCommand(sql))
-                {
-                    cmd.Connection = connSQL;
-                    //connSQL.Open();
-                    using (SqlDataReader sdr = cmd.ExecuteReader())
-                    {
-                        //Create a new DataTable.
-                        DataTable dtStudentIdGenerated = new DataTable("MaxId");
-
-                        //Load DataReader into the DataTable.
-                        dtStudentIdGenerated.Load(sdr);
-
-                        if (dtStudentIdGenerated.Rows.Count > 0)
-                        {
-                            if (dtStudentIdGenerated.Rows[0][0].ToString() != "")
-                            {
-                                int strCoerce = Convert.ToInt32(dtStudentIdGenerated.Rows[0][0].ToString().Substring(1)) + 1;
-
-                                return "B" + strCoerce;
-                            }
-                            else
-                            {
-                                return "B1";
-                            }
-                        }
-                    }
-                    connSQL.Close();
-                }
-            }
-
-            return "B1";
-
         }
 
         private void cmdAddFreshBooking_Click(object sender, EventArgs e)
         {
-            frmBookingInfo frm = new frmBookingInfo();
-            frmBookingInfo.TrainId = Convert.ToInt32(cmbTrainName.SelectedValue);
-            frmBookingInfo.TrainInfo = cmbTrainName.Text.ToString();
-            frmBookingInfo.BookingId = FetchMaxBookingIdGenerated();
-            frm.ShowDialog();
+            if (cmbTrainName.SelectedValue == null)
+            {
+                return;
+            }
+
+            try
+            {
+                string bookingId = GetNextBookingId();
+                frmBookingInfo.TrainId = Convert.ToInt32(cmbTrainName.SelectedValue);
+                frmBookingInfo.TrainInfo = cmbTrainName.Text;
+                frmBookingInfo.BookingId = bookingId;
+                using (var form = new frmBookingInfo())
+                {
+                    if (form.ShowDialog(this) != DialogResult.OK)
+                    {
+                        return;
+                    }
+                }
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Booking could not be opened", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            RefreshBookings();
         }
 
         private void cmdSaveNewRecord_Click(object sender, EventArgs e)
@@ -135,44 +116,36 @@ namespace projRailwayReservation
 
         private void cmdDeleteBookingInfo_Click(object sender, EventArgs e)
         {
+            if (dgvTrainMaster.CurrentRow == null || dgvTrainMaster.CurrentRow.IsNewRow)
+            {
+                return;
+            }
+
+            int trainId = Convert.ToInt32(dgvTrainMaster.CurrentRow.Cells["TrainId"].Value);
+            string bookingId = Convert.ToString(dgvTrainMaster.CurrentRow.Cells["BookingId"].Value);
             try
             {
-                string DeleteSQL;
-
-                DeleteSQL = "Delete from TrainBookingInfo where TrainId = " + cmbTrainName.SelectedValue + " and BookingId = '" + dgvTrainMaster.Rows[dgvTrainMaster.CurrentRow.Index].Cells[1].Value.ToString() + "'";
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
-                {
-                    cmd.ExecuteNonQuery();
-                }
-
-                DeleteSQL = "Delete from SeatMaster where BookingId = '" + dgvTrainMaster.Rows[dgvTrainMaster.CurrentRow.Index].Cells[1].Value.ToString() + "' and TrainId = " + cmbTrainName.SelectedValue + "";
-
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
-                {
-                    cmd.ExecuteNonQuery();
-                    using (new BoldMessageBox(this))
-                    {
-                        MessageBox.Show(this, "The Train Booking Info are Deleted Successfully.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        cmbTrainName.Focus();
-                    }
-                    cmbTrainName.SelectedIndex = 0;
-
-                    cmbTrainName_SelectedIndexChanged(sender, e);
-                }
+                bool deleted = ConnectionPooling.DeleteBooking(trainId, bookingId);
+                MessageBox.Show(this, deleted ? "Booking and its seats deleted." : "This booking no longer exists.", "Railway booking");
             }
-            catch (Exception ex)
+            catch (SqlException ex)
             {
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show(ex.Message.ToString());
-                }
+                MessageBox.Show(this, ex.Message, "Booking could not be deleted", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            RefreshBookings();
+        }
+
+        private void RefreshBookings()
+        {
+            try
+            {
+                cmbTrainName_SelectedIndexChanged(this, EventArgs.Empty);
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Booking list could not be refreshed", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

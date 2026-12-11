@@ -35,22 +35,9 @@ namespace ShakthiWindowsApp
 
         private void PopulateMarriageDateDetails()
         {
-            string CustomerName = "";
-            dsCustomerMarriageDay = new DataSet();
-            conn = objConn.OpenConnection();
-            string sql = "select CustomerName,MobileNo,CustomerId from CustomerMaster where DAY(MarriageDate) = DAY('" + dtpDateOfMarriage.Value.ToShortDateString() + "') AND MONTH(MarriageDate) = MONTH('" + dtpDateOfMarriage.Value.ToShortDateString() + "')";
-            using (SqlCommand cmd = new SqlCommand(sql, conn))
-            {
-                cmd.Parameters.AddWithValue("CustomerName", CustomerName);
-                using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
-                {
-                    //conn.Open();
-                    SqlCommand cmdAll = new SqlCommand(sql, conn);
-                    SqlDataAdapter adapterAll = new SqlDataAdapter(cmdAll);
-                    adapterAll.Fill(dsCustomerMarriageDay, "CustomerMaster");
-                    conn.Close();
-                }
-            }
+            const string sql = "select CustomerName,MobileNo,CustomerId from CustomerMaster where DAY(MarriageDate) = @Day AND MONTH(MarriageDate) = @Month";
+            dsCustomerMarriageDay = LoadMatchingCustomers(sql, dtpDateOfMarriage.Value);
+
             if (dsCustomerMarriageDay.Tables[0].Rows.Count > 0)
             {
                 dgvDateOfMarriage.AutoGenerateColumns = true;
@@ -67,23 +54,8 @@ namespace ShakthiWindowsApp
 
         private void PopulateDateOfBirthDetails()
         {
-            string CustomerName = "";
-            dsCustomerDateOfBirth = new DataSet();
-            conn = objConn.OpenConnection();
-
-            string sql = "select CustomerName,MobileNo,CustomerId from CustomerMaster where DAY(BirthDate) = DAY('" + dtpDateOfBirth.Value.ToShortDateString() + "') AND MONTH(BirthDate) = MONTH('" + dtpDateOfBirth.Value.ToShortDateString() + "')";
-            using (SqlCommand cmd = new SqlCommand(sql, conn))
-            {
-                cmd.Parameters.AddWithValue("CustomerName", CustomerName);
-                using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
-                {
-                    //conn.Open();
-                    SqlCommand cmdAll = new SqlCommand(sql, conn);
-                    SqlDataAdapter adapterAll = new SqlDataAdapter(cmdAll);
-                    adapterAll.Fill(dsCustomerDateOfBirth, "CustomerMaster");
-                    conn.Close();
-                }
-            }
+            const string sql = "select CustomerName,MobileNo,CustomerId from CustomerMaster where DAY(BirthDate) = @Day AND MONTH(BirthDate) = @Month";
+            dsCustomerDateOfBirth = LoadMatchingCustomers(sql, dtpDateOfBirth.Value);
 
             if (dsCustomerDateOfBirth.Tables[0].Rows.Count > 0)
             {
@@ -97,6 +69,28 @@ namespace ShakthiWindowsApp
                 dgvDateOfBirth.DataSource = null; // dataset
                 //dgvDateOfBirth.DataMember = "CustomerMaster"; // table name you need to show
             }
+        }
+
+        private DataSet LoadMatchingCustomers(string sql, DateTime date)
+        {
+            DataSet customers = new DataSet();
+            conn = objConn.OpenConnection();
+            try
+            {
+                using (SqlCommand command = new SqlCommand(sql, conn))
+                using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                {
+                    command.Parameters.Add("@Day", SqlDbType.Int).Value = date.Day;
+                    command.Parameters.Add("@Month", SqlDbType.Int).Value = date.Month;
+                    adapter.Fill(customers, "CustomerMaster");
+                }
+            }
+            finally
+            {
+                conn.Close();
+            }
+
+            return customers;
         }
 
         private void cmdDateOfBirthSearch_Click(object sender, EventArgs e)

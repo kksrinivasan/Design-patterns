@@ -187,7 +187,7 @@ namespace projRailwayReservation
             }
         }
 
-        private string GenerateXML(int RowIndex)
+        private string GenerateXML(decimal total)
         {
             TrainMaster objTrain = new TrainMaster();
             objTrain.TrainID = TrainId;
@@ -219,7 +219,7 @@ namespace projRailwayReservation
 
             objTrainStationScheduleBooking.DestinationStationName = cmbDestinationName.Text.ToString();
 
-            //objTrainStationScheduleBooking.TotalBookedAmount = Convert.ToDouble(txtTotalBookedAmount.Text.ToString());
+            objTrainStationScheduleBooking.TotalBookedAmount = (double)total;
 
             objTrain.objStation = new List<TrainMaster.StationMaster>();
 
@@ -258,63 +258,68 @@ namespace projRailwayReservation
 
         public Boolean SaveBookingDetails()
         {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string ValueSQL = "";
-
-            //INSERT INTO[dbo].[TrainBookingInfo]
-            //            ([TrainId]
-            //           , [BookingId]
-            //           , [TrainName]
-            //           , [BoardingStationName]
-            //           , [DestinationStationName]
-            //           , [UserId]
-            //           , [UserName]
-            //           , [BookingStatus]
-            //           , [DateOfJourney]
-            //           , [BookingDate]
-            //           , [TotalBookedAmount]
-            //           , [TrainIdBookingIdDetXML])
-
-            string TrainScheduleIdXML = GenerateXML(1);
+            if (cmbUserName.Text == "Administrator")
+            {
+                UserName = "Administrator";
+                UserId = 1;
+            }
+            else if (cmbUserName.Text == "EndUser")
+            {
+                UserName = "EndUser";
+                UserId = 2;
+            }
 
             try
             {
-                if (cmbUserName.Text == "Administrator")
+                using (var connection = new ConnectionPooling().ConnectSQL())
                 {
-                    UserName = "Administrator";
-                    UserId = 1;
-                }
-                else if (cmbUserName.Text == "EndUser")
-                {
-                    UserName = "EndUser";
-                    UserId = 2;
+                    connection.Open();
+                    using (var transaction = connection.BeginTransaction(IsolationLevel.Serializable))
+                    {
+                        decimal total;
+                        using (var fareCommand = new SqlCommand(@"
+SELECT COALESCE(SUM(PerSeatBookingAmount), 0)
+FROM dbo.SeatMaster WHERE TrainId = @TrainId AND BookingId = @BookingId;", connection, transaction))
+                        {
+                            fareCommand.Parameters.Add("@TrainId", SqlDbType.Int).Value = TrainId;
+                            fareCommand.Parameters.Add("@BookingId", SqlDbType.VarChar, 50).Value = BookingId;
+                            total = Convert.ToDecimal(fareCommand.ExecuteScalar());
+                        }
+
+                        using (var command = new SqlCommand(@"
+INSERT dbo.TrainBookingInfo (TrainId, BookingId, TrainName, BoardingStationName, DestinationStationName,
+    UserId, UserName, BookingStatus, DateOfJourney, BookingDate, TotalBookedAmount, TrainIdBookingIdDetXML)
+VALUES (@TrainId, @BookingId, @TrainName, @BoardingStation, @Destination, @UserId, @UserName,
+    @BookingStatus, @JourneyDate, @BookingDate, @Total, @BookingXml);", connection, transaction))
+                        {
+                            command.Parameters.Add("@TrainId", SqlDbType.Int).Value = TrainId;
+                            command.Parameters.Add("@BookingId", SqlDbType.VarChar, 50).Value = BookingId;
+                            command.Parameters.Add("@TrainName", SqlDbType.VarChar, -1).Value = TrainInfo;
+                            command.Parameters.Add("@BoardingStation", SqlDbType.VarChar, -1).Value = cmbBoardingStationName.Text;
+                            command.Parameters.Add("@Destination", SqlDbType.VarChar, -1).Value = cmbDestinationName.Text;
+                            command.Parameters.Add("@UserId", SqlDbType.Int).Value = UserId;
+                            command.Parameters.Add("@UserName", SqlDbType.VarChar, -1).Value = UserName;
+                            command.Parameters.Add("@BookingStatus", SqlDbType.VarChar, -1).Value = cmbBookingStatus.Text;
+                            command.Parameters.Add("@JourneyDate", SqlDbType.Date).Value = dtpDateOfJourney.Value.Date;
+                            command.Parameters.Add("@BookingDate", SqlDbType.Date).Value = dtpBookingDate.Value.Date;
+                            command.Parameters.Add("@Total", SqlDbType.Money).Value = total;
+                            command.Parameters.Add("@BookingXml", SqlDbType.Xml).Value = GenerateXML(total);
+                            command.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                    }
                 }
 
-                InsertSQL = "Insert into TrainBookingInfo (TrainId,BookingId,TrainName,BoardingStationName,DestinationStationName,UserId,UserName,BookingStatus,DateOfJourney,BookingDate,TotalBookedAmount,TrainIdBookingIdDetXML) values (";
-                InsertSQL = InsertSQL + TrainId + ",'" + txtBookingId.Text.ToString() + "','" + TrainInfo + "','" + cmbBoardingStationName.Text.ToString() + "','" + cmbDestinationName.Text.ToString() + "'," + UserId + ",'" + UserName + "','" + cmbBookingStatus.Text.ToString() + "','" + dtpDateOfJourney.Value.ToShortDateString() + "','" + dtpBookingDate.Value.ToShortDateString() + "'," + 0 + ",'" + TrainScheduleIdXML + "')";
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL))
-                {
-                    cmd.ExecuteNonQuery();
-                }
+                return true;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
             {
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show(ex.Message.ToString());
-                    return false;
-                }
+                MessageBox.Show(this, ex.Message, "Booking could not be saved", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
-
-            return true;
         }
+
         private void cmdSaveNewRecord_Click(object sender, EventArgs e)
         {
             if (cmbBoardingStationName.Text == cmbDestinationName.Text)
@@ -326,29 +331,14 @@ namespace projRailwayReservation
                 }
             }
 
-            if (SaveBookingDetails() == true)
+            if (!SaveBookingDetails())
             {
-                //RepopulateFlag = true;
-                //StationComboPopulateFlag = true;
-                //RepopulateSavedValues();
-                //AssignValuesToAllControls();
-                //RepopulateFlag = false;
-                //PopulateGrid();
-                //cmdAddNewRecord.Enabled = true;
-                cmdCancelNewRecord.Enabled = false;
-                cmdSaveNewRecord.Enabled = true;
-                using (new BoldMessageBox(this))
-                {
-                    MessageBox.Show(this, "The Train Booking Details are saved Successfully.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    txtBookingId.Focus();
-                }
-
-                txtBookingId.Visible = true;
+                return;
             }
-            this.Close();
-        }
 
-        
+            MessageBox.Show(this, "Booking saved.", "Railway booking", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            DialogResult = DialogResult.OK;
+        }
 
         private void cmdSeatInfo_Click(object sender, EventArgs e)
         {
@@ -393,38 +383,22 @@ namespace projRailwayReservation
 
         private void cmdDeleteBooking_Click(object sender, EventArgs e)
         {
-            using (new BoldMessageBox(this))
+            if (MessageBox.Show(this, "Delete this booking and its seats?", "Railway booking", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             {
-                if (MessageBox.Show("Are you sure to Delete the Selected Record from Train Booking and Seat Master?", "Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
-                {
-                    string DeleteSQL = "Delete from TrainBookingInfo where BookingId = '" + txtBookingId.Text.ToString() + "'";
-
-                    if (connSQL.State == ConnectionState.Closed)
-                    {
-                        connSQL = objConn.ConnectSQL();
-                        connSQL.Open();
-                    }
-
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                    }
-
-                    DeleteSQL = "Delete from SeatMaster where BookingId = '" + txtBookingId.Text.ToString() + "'";
-
-                    if (connSQL.State == ConnectionState.Closed)
-                    {
-                        connSQL = objConn.ConnectSQL();
-                        connSQL.Open();
-                    }
-
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(DeleteSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                    }
-                }
+                return;
             }
 
+            try
+            {
+                bool deleted = ConnectionPooling.DeleteBooking(TrainId, BookingId);
+                MessageBox.Show(this, deleted ? "Booking and its seats deleted." : "This booking no longer exists.", "Railway booking");
+                Close();
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Booking could not be deleted", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

@@ -325,6 +325,7 @@ namespace projStudentEnrollment
                         for (int i = 0; i < student.objStudentEnrollment.Count; i++)
                         {
                             dgvEnrollmentMaster.Rows.Add();
+                            dgvEnrollmentMaster.Rows[m].Tag = dtEnrollment.Rows[m];
                             dgvEnrollmentMaster.Rows[m].Cells["EnrollmentId"].Value = student.objStudentEnrollment[i].EnrollmentId;
                             dgvEnrollmentMaster.Rows[m].Cells["StudentId"].Value = student.objStudentEnrollment[i].StudentId;
                             dgvEnrollmentMaster.Rows[m].Cells["StudentName"].Value = student.objStudentEnrollment[i].StudentName;
@@ -485,11 +486,12 @@ namespace projStudentEnrollment
 
             dadapter.Fill(dsPopulateGrid, "FacultyDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
 
+            bool wasPopulating = ComboPopulateFlag;
             ComboPopulateFlag = true;
             cmbFacultyName.DataSource = dsPopulateGrid.Tables["FacultyDetails"];
             cmbFacultyName.DisplayMember = "FacultyName";
             cmbFacultyName.ValueMember = "FacultyId";
-            ComboPopulateFlag = false;
+            ComboPopulateFlag = wasPopulating;
 
             if (cmbFacultyName.Items.Count > 0)
             {
@@ -500,50 +502,6 @@ namespace projStudentEnrollment
 
         }
 
-        private void PopulateAllFaculty()
-        {
-            string sql = "";
-
-            if (cmbFacultyName.Items.Count > 0)
-            {
-                return;
-            }
-
-            if (cmbEnrollment.SelectedValue == null)
-            {
-                sql = "SELECT SubjectFacultyMaster.FacultyId,SubjectFacultyMaster.FacultyName FROM SubjectFacultyMaster,EnrollmentMaster where SubjectFacultyMaster.FacultyId = EnrollmentMaster.FacultyId";
-            }
-            else
-            {
-                sql = "SELECT SubjectFacultyMaster.FacultyId,SubjectFacultyMaster.FacultyName FROM SubjectFacultyMaster,EnrollmentMaster where SubjectFacultyMaster.FacultyId = EnrollmentMaster.FacultyId and EnrollmentId = " + cmbEnrollment.SelectedValue + "";
-            }
-
-            dsPopulateGrid = new DataSet();
-
-            if (connSQL.State == ConnectionState.Closed)
-            {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-            dadapter.Fill(dsPopulateGrid, "FacultyDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-            ComboPopulateFlag = true;
-            cmbFacultyName.DataSource = dsPopulateGrid.Tables["FacultyDetails"];
-            cmbFacultyName.DisplayMember = "FacultyName";
-            cmbFacultyName.ValueMember = "FacultyId";
-            ComboPopulateFlag = false;
-
-            if (dsPopulateGrid.Tables["FacultyDetails"].Rows.Count > 0)
-            {
-                cmbFacultyName.SelectedIndex = 0;
-
-                txtFacultyId.Text = cmbFacultyName.SelectedValue.ToString();
-            }
-
-        }
         private void PopulateStudent()
         {
             string sql = "";
@@ -697,78 +655,29 @@ namespace projStudentEnrollment
 
         private void PopulateBoyceCoddNormalForm()
         {
-            if (cmbEnrollment.SelectedValue != null)
+            if (AddToExisitngEnrollment || cmbStudentName.SelectedValue == null
+                || cmbSubjectName.SelectedValue == null || cmbFacultyName.SelectedValue == null)
             {
-                string sql = "Select EnrollmentIdDet from EnrollmentMaster where EnrollmentId = " + cmbEnrollment.SelectedValue + " and SubjectCode = " + cmbSubjectName.SelectedValue + " and ";
-                sql = sql + "StudentId = " + cmbStudentName.SelectedValue + " and FacultyId = " + Convert.ToInt32(txtFacultyId.Text) + "";
+                return;
+            }
 
-                DataSet dsPopulateMarks = new DataSet();
-
-                if (dsPopulateMarks.Tables.Count > 0)
+            foreach (DataGridViewRow row in dgvEnrollmentMaster.Rows)
+            {
+                if (Equals(row.Cells["StudentId"].Value, cmbStudentName.SelectedValue)
+                    && Equals(row.Cells["SubjectCode"].Value, cmbSubjectName.SelectedValue)
+                    && Equals(row.Cells["FacultyId"].Value, cmbFacultyName.SelectedValue))
                 {
-                    dsPopulateMarks.Tables[0].Rows.Clear();
-                }
-
-                connSQL.Close();
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                using (connSQL)
-                {
-
-                    //SqlTransaction transaction = connSQL.BeginTransaction();
-
-                    SqlDataAdapter dadapter = new SqlDataAdapter(sql, connSQL);
-
-                    dadapter.Fill(dsPopulateMarks, "EnrollmentDetails"); // Filling the DataSet with the records returned by SQL statemetns written in sqldataadapte
-
-                    if (dsPopulateMarks.Tables[0].Rows.Count == 0)
-                    {
-                        return;
-                    }
-
-                    string strEnrollmentDet = dsPopulateMarks.Tables["EnrollmentDetails"].Rows[0]["EnrollmentIdDet"].ToString();
-
-                    var serializer = new XmlSerializer(typeof(Student));
-
-                    using (var reader = new StringReader(strEnrollmentDet))
-                    {
-                        var student = (Student)serializer.Deserialize(reader);
-
-                        ComboPopulateFlag = true;
-
-                        for (int j = 0; j < dgvEnrollmentMaster.Rows.Count; j++)
-                        {
-                            for (int i = 0; i < student.objStudentEnrollment.Count; i++)
-                            {
-                                if (dgvEnrollmentMaster.Rows[j].Cells["StudentName"].Value.ToString() == student.objStudentEnrollment[i].StudentName && dgvEnrollmentMaster.Rows[j].Cells["FacultyName"].Value.ToString() == student.objStudentEnrollment[i].objSubCode[0].objSubjectFaculty[0].FacultyName && dgvEnrollmentMaster.Rows[j].Cells["SubjectName"].Value.ToString() == student.objStudentEnrollment[i].objSubCode[0].SubjectName.ToString())
-                                {
-                                    PopGridFlag = false;
-
-                                    dgvEnrollmentMaster.Rows[j].Selected = true;
-
-                                    PopGridFlag = false;
-
-                                    break;
-                                }
-                            }
-                        }
-
-                    }
-
+                    dgvEnrollmentMaster.CurrentCell = row.Cells["EnrollmentId"];
+                    return;
                 }
             }
         }
 
         private void cmbSubjectName_SelectedIndexChanged(object sender, EventArgs e)
         {
-            txtSubjectCodeId.Text = cmbSubjectName.SelectedValue.ToString();
+            txtSubjectCodeId.Text = cmbSubjectName.SelectedValue?.ToString() ?? "";
 
-            if (ComboPopulateFlag == true)
+            if (ComboPopulateFlag || cmbSubjectName.SelectedValue == null)
             {
                 return;
             }
@@ -785,7 +694,7 @@ namespace projStudentEnrollment
         {
             //if (ComboPopulateFlag == true)
             {
-                txtStudentId.Text = cmbStudentName.SelectedValue.ToString();
+                txtStudentId.Text = cmbStudentName.SelectedValue?.ToString() ?? "";
 
                 return;
             }
@@ -878,7 +787,6 @@ namespace projStudentEnrollment
             //PopulateAllStudents();
             //cmbStudentName_SelectedIndexChanged(sender, e);
             //PopulateAllSubjects();
-            //PopulateAllFaculty();
             //cmbStudentName.Enabled = true;
             //cmbSubjectName.Enabled = true;
             //cmbFacultyName.Enabled = true;
@@ -920,27 +828,25 @@ namespace projStudentEnrollment
         }
         private void cmdDeleteRecord_Click(object sender, EventArgs e)
         {
-            SqlTransaction transaction;
-
-            string sql = "";
-
-            sql = "Delete from EnrollmentMaster where EnrollmentId = " + cmbEnrollment.SelectedValue + " and SubjectCode = " + dgvEnrollmentMaster.Rows[dgvEnrollmentMaster.CurrentRow.Index].Cells["SubjectCode"].Value.ToString() + " and StudentId = " + dgvEnrollmentMaster.Rows[dgvEnrollmentMaster.CurrentRow.Index].Cells["StudentId"].Value.ToString() + " and FacultyId = " + dgvEnrollmentMaster.Rows[dgvEnrollmentMaster.CurrentRow.Index].Cells["FacultyId"].Value.ToString(); ;
-
-            if (connSQL.State == ConnectionState.Closed)
+            var row = dgvEnrollmentMaster.CurrentRow?.Tag as DataRow;
+            if (row == null || AddToExisitngEnrollment)
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
+                return;
             }
 
-            transaction = connSQL.BeginTransaction();
-            using (connSQL)
+            const string sql = @"DELETE FROM EnrollmentMaster
+                WHERE EnrollmentId = @EnrollmentId AND StudentId = @StudentId
+                    AND SubjectCode = @SubjectCode AND FacultyId = @FacultyId";
+
+            using (var connection = objConn.ConnectSQL())
+            using (var command = new SqlCommand(sql, connection))
             {
-                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(sql, connSQL, transaction))
-                {
-                    cmd.ExecuteNonQuery();
-                    transaction.Commit();
-                    connSQL.Close();
-                }
+                command.Parameters.Add("@EnrollmentId", SqlDbType.Int).Value = row["EnrollmentId"];
+                command.Parameters.Add("@StudentId", SqlDbType.Int).Value = row["StudentId"];
+                command.Parameters.Add("@SubjectCode", SqlDbType.Int).Value = row["SubjectCode"];
+                command.Parameters.Add("@FacultyId", SqlDbType.Int).Value = row["FacultyId"];
+
+                ExecuteEnrollmentChange(command);
             }
 
             RepopulateSavedValues();
@@ -953,7 +859,7 @@ namespace projStudentEnrollment
         }
         private void RepopulateSavedValues()
         {
-
+            object currentEnrollment = cmbEnrollment.SelectedValue;
             ComboPopulateFlag = true;
 
             string sql = "SELECT distinct(EnrollmentId) FROM EnrollmentMaster order by EnrollmentId";
@@ -974,22 +880,17 @@ namespace projStudentEnrollment
             cmbEnrollment.DisplayMember = "EnrollmentId";
             cmbEnrollment.ValueMember = "EnrollmentId";
 
-            //cmbEnrollment.SelectedIndex = 0;
-
-            PopulateStudent();
-
-            PopulateSubject();
-
-            PopulateFaculty();
-
-            if (cmbEnrollment.Items.Count > 0)
+            if (currentEnrollment != null)
+            {
+                cmbEnrollment.SelectedValue = currentEnrollment;
+            }
+            if (cmbEnrollment.SelectedIndex < 0 && cmbEnrollment.Items.Count > 0)
             {
                 cmbEnrollment.SelectedIndex = 0;
+            }
 
-                ComboPopulateFlag = false;
-
-                AssignNewValuesToAllControls();
-            }            
+            ComboPopulateFlag = false;
+            AssignNewValuesToAllControls();
 
         }
 
@@ -1028,14 +929,21 @@ namespace projStudentEnrollment
         {
             if (ValidateEnrollmentDetails() == true)
             {
-                if (AddToExisitngEnrollment == true)
+                try
                 {
-                    SaveEnrollmentDetails(true);
+                    SaveEnrollmentDetails(AddToExisitngEnrollment);
                 }
-                else
+                catch (SqlException error) when (AddToExisitngEnrollment && (error.Number == 2601 || error.Number == 2627))
                 {
-                    SaveEnrollmentDetails(false);
+                    using (new BoldMessageBox(this))
+                    {
+                        MessageBox.Show(this, "This student already has this subject with this faculty member in the selected enrollment.",
+                            "Enrollment already exists", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    return;
                 }
+
+                AddToExisitngEnrollment = false;
                 RepopulateFlag = true;
                 EnrollmentComboPopulateFlag = true;
                 RepopulateSavedValues();
@@ -1052,7 +960,6 @@ namespace projStudentEnrollment
                     txtStudentId.Focus();
                 }
 
-                AddToExisitngEnrollment = false;
                 cmbEnrollment.Enabled = true;
                 cmbStudentName.Visible = true;
             }
@@ -1089,131 +996,127 @@ namespace projStudentEnrollment
             }
             return 1;
         }
-        private void SaveEnrollmentDetails(bool IsNewRecord)
+        private void SaveEnrollmentDetails(bool addToExistingEnrollment)
         {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string ValueSQL = "";
+            var serializer = new XmlSerializer(typeof(Student));
+            DataRow savedRow = null;
+            Student student;
 
-            SqlTransaction sqlTransaction;
-
-            int EnrollmentIdGenerated;
-
-            if (AddToExisitngEnrollment == false)
+            if (addToExistingEnrollment)
             {
-                EnrollmentIdGenerated = FetchMaxStudentIdGenerated();
-
+                var faculty = new Enrollment.SubjectCodeMaster.SubjectFacultyMaster
+                {
+                    FacultyId = Convert.ToInt32(cmbFacultyName.SelectedValue),
+                    FacultyName = cmbFacultyName.Text
+                };
+                var subject = new Enrollment.SubjectCodeMaster
+                {
+                    SubjectCode = Convert.ToInt32(cmbSubjectName.SelectedValue),
+                    SubjectName = cmbSubjectName.Text,
+                    objSubjectFaculty = new List<Enrollment.SubjectCodeMaster.SubjectFacultyMaster> { faculty }
+                };
+                var enrollment = new Enrollment
+                {
+                    EnrollmentId = Convert.ToInt32(cmbEnrollment.SelectedValue),
+                    StudentId = Convert.ToInt32(cmbStudentName.SelectedValue),
+                    StudentName = cmbStudentName.Text,
+                    objSubCode = new List<Enrollment.SubjectCodeMaster> { subject }
+                };
+                student = new Student
+                {
+                    StudentId = enrollment.StudentId,
+                    StudentName = enrollment.StudentName,
+                    objStudentEnrollment = new List<Enrollment> { enrollment }
+                };
             }
-            else if (AddToExisitngEnrollment == true)
+            else
             {
-                if (cmbEnrollment.Text.ToString() == null)
+                savedRow = dgvEnrollmentMaster.CurrentRow?.Tag as DataRow;
+                if (savedRow == null)
                 {
-                    EnrollmentIdGenerated = 1;
+                    throw new InvalidOperationException("Select an enrollment row before saving its marks.");
                 }
-                else
+
+                using (var reader = new StringReader(savedRow["EnrollmentIdDet"].ToString()))
                 {
-                    EnrollmentIdGenerated = Convert.ToInt32(cmbEnrollment.Text.ToString());
+                    student = (Student)serializer.Deserialize(reader);
                 }
             }
 
-            Student objNestedStudent = new Student();
+            Enrollment selectedEnrollment = student.objStudentEnrollment[0];
+            Enrollment.SubjectCodeMaster selectedSubject = selectedEnrollment.objSubCode[0];
+            Enrollment.SubjectCodeMaster.SubjectFacultyMaster selectedFaculty = selectedSubject.objSubjectFaculty[0];
+            if (savedRow != null
+                && (!Equals(savedRow["EnrollmentId"], selectedEnrollment.EnrollmentId)
+                    || !Equals(savedRow["StudentId"], selectedEnrollment.StudentId)
+                    || !Equals(savedRow["SubjectCode"], selectedSubject.SubjectCode)
+                    || !Equals(savedRow["FacultyId"], selectedFaculty.FacultyId)))
+            {
+                throw new InvalidOperationException("The enrollment record and its stored details disagree. Its marks were not changed.");
+            }
 
-            Enrollment objEnrollment = new Enrollment();
-
-            Enrollment.SubjectCodeMaster objEnrollmentSubjectCode = new Enrollment.SubjectCodeMaster();
-
-            Enrollment.SubjectCodeMaster.SubjectFacultyMaster objEnrollmentSubjectFacultyMaster = new Enrollment.SubjectCodeMaster.SubjectFacultyMaster();
-
-            objEnrollmentSubjectCode.SubjectCode = Convert.ToInt32(cmbSubjectName.SelectedValue.ToString());
-
-            objEnrollmentSubjectCode.SubjectName = cmbSubjectName.Text.ToString();
-
-            objNestedStudent.StudentId = Convert.ToInt32(cmbStudentName.SelectedValue);
-
-            objNestedStudent.StudentName = cmbStudentName.Text.ToString();
-
-            objEnrollmentSubjectCode.SubjectName = cmbSubjectName.Text.ToString();
-
-            objEnrollmentSubjectCode.MaxMarks = Convert.ToInt32(txtMaximumMarks.Text.ToString());
-
-            objEnrollmentSubjectCode.SecuredMarks = Convert.ToInt32(txtSecuredMarks.Text.ToString());
-
-            objEnrollment.EnrollmentId = Convert.ToInt32(cmbEnrollment.Text.ToString());
-
-            objEnrollment.StudentId = Convert.ToInt32(cmbStudentName.SelectedValue.ToString());
-
-            objEnrollment.StudentName = cmbStudentName.Text.ToString();
-
-            objEnrollment.objSubCode = new List<Enrollment.SubjectCodeMaster>();
-
-            objEnrollment.objSubCode.Add(objEnrollmentSubjectCode);
-
-            objEnrollmentSubjectFacultyMaster.FacultyId = Convert.ToInt32(cmbFacultyName.SelectedValue);
-
-            objEnrollmentSubjectFacultyMaster.FacultyName = cmbFacultyName.Text.ToString();
-
-            objEnrollment.objSubCode[0].objSubjectFaculty = new List<Enrollment.SubjectCodeMaster.SubjectFacultyMaster>();
-
-            objEnrollment.objSubCode[0].objSubjectFaculty.Add(objEnrollmentSubjectFacultyMaster);
-
-            objNestedStudent.objStudentEnrollment = new List<Enrollment>();
-
-            objNestedStudent.objStudentEnrollment.Add(objEnrollment);
+            selectedSubject.MaxMarks = Convert.ToInt32(txtMaximumMarks.Text);
+            selectedSubject.SecuredMarks = Convert.ToInt32(txtSecuredMarks.Text);
 
             var emptyNamespaces = new XmlSerializerNamespaces(new[] { XmlQualifiedName.Empty });
-
-            var settings = new XmlWriterSettings()
-            {
-                OmitXmlDeclaration = true,
-            };
-
+            var settings = new XmlWriterSettings { OmitXmlDeclaration = true };
             string xml;
             using (var stream = new StringWriter())
-            using (var writer = XmlWriter.Create(stream, settings))
             {
-                var serializerOld = new XmlSerializer(objNestedStudent.GetType());
-                serializerOld.Serialize(writer, objNestedStudent, emptyNamespaces);
+                using (var writer = XmlWriter.Create(stream, settings))
+                {
+                    serializer.Serialize(writer, student, emptyNamespaces);
+                }
                 xml = stream.ToString();
             }
 
-            if (connSQL.State == ConnectionState.Closed)
+            const string insertSql = @"INSERT INTO EnrollmentMaster
+                (EnrollmentId, StudentId, StudentName, SubjectCode, SubjectName, FacultyId, FacultyName,
+                 TotalMarks, SecuredMarks, EnrollmentIdDet)
+                VALUES (@EnrollmentId, @StudentId, @StudentName, @SubjectCode, @SubjectName, @FacultyId, @FacultyName,
+                        @TotalMarks, @SecuredMarks, @EnrollmentIdDet)";
+            const string updateSql = @"UPDATE EnrollmentMaster
+                SET TotalMarks = @TotalMarks, SecuredMarks = @SecuredMarks, EnrollmentIdDet = @EnrollmentIdDet
+                WHERE EnrollmentId = @EnrollmentId AND StudentId = @StudentId
+                    AND SubjectCode = @SubjectCode AND FacultyId = @FacultyId";
+
+            using (var connection = objConn.ConnectSQL())
+            using (var command = new SqlCommand(addToExistingEnrollment ? insertSql : updateSql, connection))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            sqlTransaction = connSQL.BeginTransaction();
-
-            if (IsNewRecord == true)
-            {
-                InsertSQL = "Insert into EnrollmentMaster (EnrollmentId,StudentId,StudentName,SubjectCode,SubjectName,FacultyId,FacultyName,TotalMarks,SecuredMarks,EnrollmentIdDet) values (" + objNestedStudent.objStudentEnrollment[0].EnrollmentId + "," + Convert.ToInt32(txtStudentId.Text.ToString()) + ",'" + cmbStudentName.Text.ToString() + "'," + Convert.ToInt32(txtSubjectCodeId.Text.ToString()) + ",'" + cmbSubjectName.Text.ToString() + "'," + Convert.ToInt32(txtFacultyId.Text.ToString()) + ",'" + cmbFacultyName.Text.ToString() + "'," + Convert.ToSingle(txtMaximumMarks.Text) + "," + Convert.ToSingle(txtSecuredMarks.Text) + ",'" + xml + "')";
-
-                using (connSQL)
+                command.Parameters.Add("@EnrollmentId", SqlDbType.Int).Value = selectedEnrollment.EnrollmentId;
+                command.Parameters.Add("@StudentId", SqlDbType.Int).Value = selectedEnrollment.StudentId;
+                command.Parameters.Add("@SubjectCode", SqlDbType.Int).Value = selectedSubject.SubjectCode;
+                command.Parameters.Add("@FacultyId", SqlDbType.Int).Value = selectedFaculty.FacultyId;
+                command.Parameters.Add("@TotalMarks", SqlDbType.Int).Value = selectedSubject.MaxMarks;
+                command.Parameters.Add("@SecuredMarks", SqlDbType.Int).Value = selectedSubject.SecuredMarks;
+                command.Parameters.Add("@EnrollmentIdDet", SqlDbType.Xml).Value = xml;
+                if (addToExistingEnrollment)
                 {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL, sqlTransaction))
-                    {
-                        cmd.ExecuteNonQuery();
-                        sqlTransaction.Commit();
-                        connSQL.Close();
-                    }
+                    command.Parameters.Add("@StudentName", SqlDbType.VarChar, 255).Value = selectedEnrollment.StudentName;
+                    command.Parameters.Add("@SubjectName", SqlDbType.VarChar, 255).Value = selectedSubject.SubjectName;
+                    command.Parameters.Add("@FacultyName", SqlDbType.VarChar, 255).Value = selectedFaculty.FacultyName;
                 }
+
+                ExecuteEnrollmentChange(command);
             }
-            else if (IsNewRecord == false)
+        }
+
+        private static void ExecuteEnrollmentChange(SqlCommand command)
+        {
+            if (command.Connection.State == ConnectionState.Closed)
             {
-                UpdateSQL = "Update EnrollmentMaster set TotalMarks = " + Convert.ToInt32(txtMaximumMarks.Text) + ",SecuredMarks = " + Convert.ToInt32(txtSecuredMarks.Text) + ", EnrollmentIdDet = '" + xml + "',StudentName = '" + cmbStudentName.Text + "',SubjectName = '" +cmbSubjectName.Text + "',FacultyName = '" + cmbFacultyName.Text + "' where StudentId = " + Convert.ToInt32(txtStudentId.Text.ToString()) + " and SubjectCode = " + Convert.ToInt32(txtSubjectCodeId.Text.ToString()) + " and FacultyId = " + Convert.ToInt32(txtFacultyId.Text.ToString()) + "";
-                UpdateSQL = UpdateSQL + " and EnrollmentId = " + Convert.ToInt32(cmbEnrollment.SelectedValue.ToString()) + "";
-
-                using (connSQL)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(UpdateSQL, connSQL, sqlTransaction))
-                    {
-                        cmd.ExecuteNonQuery();
-                        sqlTransaction.Commit();
-                        connSQL.Close();
-                    }
-                }
+                command.Connection.Open();
             }
 
+            using (var transaction = command.Connection.BeginTransaction())
+            {
+                command.Transaction = transaction;
+                if (command.ExecuteNonQuery() != 1)
+                {
+                    throw new InvalidOperationException("The operation must change exactly one enrollment row.");
+                }
+                transaction.Commit();
+            }
         }
 
         private void cmbFacultyName_SelectedIndexChanged(object sender, EventArgs e)
@@ -1253,49 +1156,42 @@ namespace projStudentEnrollment
 
         private void dgvEnrollmentMaster_SelectionChanged(object sender, EventArgs e)
         {
-            if (ComboPopulateFlag == true || dgvEnrollmentMaster.CurrentRow == null)
+            if (ComboPopulateFlag || AddToExisitngEnrollment || dgvEnrollmentMaster.SelectedRows.Count != 1)
             {
                 return;
             }
 
-            //ComboPopulateFlag = true;
+            DataGridViewRow row = dgvEnrollmentMaster.SelectedRows[0];
+            if (row.Tag == null)
+            {
+                return;
+            }
 
-            int i = dgvEnrollmentMaster.CurrentRow.Index;
+            ComboPopulateFlag = true;
+            try
+            {
+                cmbStudentName.SelectedValue = row.Cells["StudentId"].Value;
+                cmbSubjectName.SelectedValue = row.Cells["SubjectCode"].Value;
+                PopulateFaculty();
+                cmbFacultyName.SelectedValue = row.Cells["FacultyId"].Value;
 
-            //cmbEnrollment.SelectedValue = dgvEnrollmentMaster.Rows[i].Cells["EnrollmentId"].Value.ToString();
-
-            //cmbEnrollment.Refresh();
-
-            cmbStudentName.SelectedValue = dgvEnrollmentMaster.Rows[i].Cells["StudentId"].Value.ToString();
-
-            cmbStudentName.Refresh();
-
-            //cmbSubjectName.SelectedValue = dgvEnrollmentMaster.Rows[i].Cells["SubjectCode"].Value.ToString();
-
-            //cmbSubjectName.Refresh();
-
-            //cmbFacultyName.SelectedValue = dgvEnrollmentMaster.Rows[i].Cells["FacultyId"].Value.ToString();
-
-            //cmbFacultyName.Refresh();
-
-            //cmbFacultyName_SelectedIndexChanged(sender, e);
-
-            txtSubjectCodeId.Text = dgvEnrollmentMaster.Rows[i].Cells["SubjectCode"].Value.ToString();
-
-            txtStudentId.Text = dgvEnrollmentMaster.Rows[i].Cells["StudentId"].Value.ToString();
-
-            txtFacultyId.Text = dgvEnrollmentMaster.Rows[i].Cells["FacultyId"].Value.ToString();
-
-            txtMaximumMarks.Text = dgvEnrollmentMaster.Rows[i].Cells["MaximumMarks"].Value.ToString();
-
-            txtSecuredMarks.Text = dgvEnrollmentMaster.Rows[i].Cells["SecuredMarks"].Value.ToString();
-
-            ComboPopulateFlag = false;
+                txtSubjectCodeId.Text = row.Cells["SubjectCode"].Value.ToString();
+                txtStudentId.Text = row.Cells["StudentId"].Value.ToString();
+                txtFacultyId.Text = row.Cells["FacultyId"].Value.ToString();
+                txtMaximumMarks.Text = row.Cells["MaximumMarks"].Value.ToString();
+                txtSecuredMarks.Text = row.Cells["SecuredMarks"].Value.ToString();
+            }
+            finally
+            {
+                ComboPopulateFlag = false;
+            }
         }
 
         private void cmdCancelNewRecord_Click(object sender, EventArgs e)
         {
-            cmbEnrollment.SelectedIndex = 0;
+            AddToExisitngEnrollment = false;
+            cmbEnrollment.Enabled = true;
+            cmdCancelNewRecord.Enabled = false;
 
             cmbEnrollment_SelectedIndexChanged(sender, e);
 
@@ -1311,7 +1207,7 @@ namespace projStudentEnrollment
             PopulateAllStudents();
             //cmbStudentName_SelectedIndexChanged(sender, e);
             PopulateAllSubjects();
-            PopulateAllFaculty();
+            PopulateFaculty();
             cmbStudentName.Enabled = true;
             cmbSubjectName.Enabled = true;
             cmbFacultyName.Enabled = true;

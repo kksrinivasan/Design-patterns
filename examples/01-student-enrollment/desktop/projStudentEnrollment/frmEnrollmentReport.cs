@@ -74,34 +74,16 @@ namespace projStudentEnrollment
 
         private void cmdManipulateXML_Click(object sender, EventArgs e)
         {
-            string sql1 = "";
+            string sql1 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') = @StudentName";
+            string sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
+            string sql3 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/objSubjectFaculty/SubjectFacultyMaster/FacultyName)[1]', 'varchar(max)') like '" + cmbFacultyName.Text.ToString() + "'";
 
-            string sql2 = "";
-
-            string sql3 = "";
-
-            if (chkEnrollment.Checked == true)
+            if (!chkEnrollment.Checked)
             {
-                sql1 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') like '" + cmbStudentName.Text.ToString() + "'";
-
-                sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
-
-                sql3 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/objSubjectFaculty/SubjectFacultyMaster/FacultyName)[1]', 'varchar(max)') like '" + cmbFacultyName.Text.ToString() + "'";
-            }
-            else
-            {
-                sql1 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') like '" + cmbStudentName.Text.ToString() + "'";
-
-                sql1 = sql1 + " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-
-                sql2 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/SubjectName)[1]', 'varchar(max)') like '" + cmbSubjectName.Text.ToString() + "'";
-
-                sql2 = sql2 + " and EnrollmentIdDet.value('(/Student/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-
-                sql3 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/objSubCode/SubjectCodeMaster/objSubjectFaculty/SubjectFacultyMaster/FacultyName)[1]', 'varchar(max)') like '" + cmbFacultyName.Text.ToString() + "'";
-
-                sql3 = sql3 + " and EnrollmentIdDet.value('(/Student/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-
+                string enrollmentFilter = " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text + "'";
+                sql1 += enrollmentFilter;
+                sql2 += enrollmentFilter;
+                sql3 += enrollmentFilter;
             }
 
             dgvStudent.Columns.Clear();
@@ -126,6 +108,7 @@ namespace projStudentEnrollment
             }
 
             SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
+            dadapter1.SelectCommand.Parameters.Add("@StudentName", SqlDbType.VarChar, -1).Value = cmbStudentName.Text;
 
             dadapter1.Fill(dsManipulateXML1, "EnrollmentDetails");
 

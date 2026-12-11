@@ -5702,28 +5702,6 @@ namespace ShakthiWindowsApp
 
         private void cmdExport_Click(object sender, EventArgs e)
         {
-            string outputPath = CompanionPaths.GetOutputFile(
-                "ShakthiAstrology",
-                CompanionPaths.SanitizeFileName(txtCustomerName.Text.Trim()) + ".pdf");
-
-            if (File.Exists(outputPath))
-            {
-                File.Delete(outputPath);
-            }
-            //// Create and open a document
-            //Document doc = new Document();
-            //doc.Open();
-            //string text1 = "Name With Initial : " + txtCustomerName.Text.Trim() + "            Customer Id : " + txtCustomerId.Text.Trim();
-            //string text2 = "Application No    : " + txtApplicationNo.Text.Trim() + "                          Date Of Registration : " + dtpDateOfRegistration.Text.Trim();
-            //doc.Add(new Paragraph(text1, FontFactory.GetFont("Arial", 12, 1)));
-            //doc.Add(new Paragraph(text2, FontFactory.GetFont("Arial", 12, 1)));
-            //doc.Close();
-
-            Document doc = new Document(iTextSharp.text.PageSize.LETTER, 10, 10, 42, 35);
-            PdfWriter.GetInstance(doc, new FileStream(outputPath, FileMode.CreateNew));
-            doc.Open();//Open Document to write
-
-
             //Paragraph paragraph = new Paragraph("data Exported From DataGridview!");
 
             //Create table by setting table value
@@ -5803,15 +5781,31 @@ namespace ShakthiWindowsApp
 
             Paragraph p1 = new Paragraph("                                                    ");
 
-            doc.Add(jpg);
+            string outputPath = CompanionPaths.GetOutputFile(
+                "ShakthiAstrology",
+                $"{txtCustomerName.Text.Trim()} - {txtCustomerId.Text.Trim()} - {Guid.NewGuid():N}.pdf");
+            string temporaryPath = Path.ChangeExtension(outputPath, ".tmp");
+            FileStream stream = new FileStream(temporaryPath, FileMode.CreateNew);
+            try
+            {
+                using (stream)
+                using (Document doc = new Document(iTextSharp.text.PageSize.LETTER, 10, 10, 42, 35))
+                {
+                    PdfWriter.GetInstance(doc, stream);
+                    doc.Open();
+                    doc.Add(jpg);
+                    doc.Add(paragraph);
+                    doc.Add(p1);
+                    doc.Add(t1);
+                }
 
-            doc.Add(paragraph);
-
-            doc.Add(p1);
-
-            doc.Add(t1);
-            
-            doc.Close(); //Close document
+                File.Move(temporaryPath, outputPath);
+            }
+            catch
+            {
+                File.Delete(temporaryPath);
+                throw;
+            }
 
             CompanionPaths.OpenFile(outputPath);
             //MessageBox.Show("PDF Created!");

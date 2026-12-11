@@ -53,11 +53,14 @@ BEGIN
 END;
 GO
 
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
 IF OBJECT_ID(N'dbo.EnrollmentMaster', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.EnrollmentMaster
     (
-        EnrollmentId int NOT NULL CONSTRAINT PK_EnrollmentMaster PRIMARY KEY,
+        EnrollmentId int NOT NULL,
         StudentId int NOT NULL,
         StudentName varchar(255) NULL,
         SubjectCode int NOT NULL,
@@ -66,10 +69,51 @@ BEGIN
         FacultyName varchar(255) NULL,
         EnrollmentIdDet xml NOT NULL,
         SecuredMarks int NULL,
-        TotalMarks int NULL
+        TotalMarks int NULL,
+        CONSTRAINT PK_EnrollmentMaster PRIMARY KEY (EnrollmentId, StudentId, SubjectCode, FacultyId)
     );
 END;
-GO
+ELSE
+BEGIN
+    DECLARE @EnrollmentKey sysname, @EnrollmentKeyIndex int;
+
+    SELECT @EnrollmentKey = name, @EnrollmentKeyIndex = unique_index_id
+    FROM sys.key_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.EnrollmentMaster') AND type = 'PK';
+
+    -- Replace the earlier companion key, which allowed only one row per enrollment.
+    IF @EnrollmentKey = N'PK_EnrollmentMaster'
+        AND INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 1) = N'EnrollmentId'
+        AND INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 2) IS NULL
+    BEGIN
+        ALTER TABLE dbo.EnrollmentMaster DROP CONSTRAINT PK_EnrollmentMaster;
+        SET @EnrollmentKey = NULL;
+    END;
+
+    IF @EnrollmentKey IS NULL
+    BEGIN
+        IF EXISTS
+        (
+            SELECT 1 FROM dbo.EnrollmentMaster
+            GROUP BY EnrollmentId, StudentId, SubjectCode, FacultyId
+            HAVING COUNT(*) > 1
+        )
+        BEGIN
+            THROW 50001, 'EnrollmentMaster has duplicate assignments for the same enrollment, student, subject and faculty. Review those rows before rerunning setup.', 1;
+        END;
+
+        ALTER TABLE dbo.EnrollmentMaster ADD CONSTRAINT PK_EnrollmentMaster
+            PRIMARY KEY (EnrollmentId, StudentId, SubjectCode, FacultyId);
+    END
+    ELSE IF ISNULL(INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 1), N'') <> N'EnrollmentId'
+        OR ISNULL(INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 2), N'') <> N'StudentId'
+        OR ISNULL(INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 3), N'') <> N'SubjectCode'
+        OR ISNULL(INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 4), N'') <> N'FacultyId'
+        OR INDEX_COL(N'dbo.EnrollmentMaster', @EnrollmentKeyIndex, 5) IS NOT NULL
+    BEGIN
+        THROW 50002, 'EnrollmentMaster has a different primary key. Review that key before rerunning setup.', 1;
+    END;
+END;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.SubjectFacultyMaster WHERE FacultyId = 1)
 BEGIN
@@ -95,6 +139,40 @@ BEGIN
         (101, 'Design Patterns', 'Companion-book sample subject', 1, 'Dr Morgan Lee');
 END;
 
+DECLARE @SampleEnrollment xml = N'<Student>
+  <StudentId>1</StudentId>
+  <StudentName>Alex Taylor</StudentName>
+  <StudentAge>21</StudentAge>
+  <Gender>Other</Gender>
+  <DateOfBirth>2005-01-15T00:00:00</DateOfBirth>
+  <CourseEnrolled>Computer Science</CourseEnrolled>
+  <objStudentEnrollment>
+    <Enrollment>
+      <StudentId>1</StudentId>
+      <StudentName>Alex Taylor</StudentName>
+      <EnrollmentId>1</EnrollmentId>
+      <objSubCode>
+        <SubjectCodeMaster>
+          <SubjectCode>101</SubjectCode>
+          <SubjectName>Design Patterns</SubjectName>
+          <SubjectDescription>Companion-book sample subject</SubjectDescription>
+          <MaxMarks>100</MaxMarks>
+          <SecuredMarks>82</SecuredMarks>
+          <objSubjectFaculty>
+            <SubjectFacultyMaster>
+              <FacultyId>1</FacultyId>
+              <FacultyName>Dr Morgan Lee</FacultyName>
+              <Designation>Lecturer</Designation>
+              <Department>Computer Science</Department>
+              <IsDeleted>false</IsDeleted>
+            </SubjectFacultyMaster>
+          </objSubjectFaculty>
+        </SubjectCodeMaster>
+      </objSubCode>
+    </Enrollment>
+  </objStudentEnrollment>
+</Student>';
+
 IF NOT EXISTS (SELECT 1 FROM dbo.EnrollmentMaster WHERE EnrollmentId = 1)
 BEGIN
     INSERT dbo.EnrollmentMaster
@@ -102,10 +180,18 @@ BEGIN
          FacultyId, FacultyName, EnrollmentIdDet, SecuredMarks, TotalMarks)
     VALUES
         (1, 1, 'Alex Taylor', 101, 'Design Patterns', 1, 'Dr Morgan Lee',
-         N'<Enrollment><StudentId>1</StudentId><SubjectCode>101</SubjectCode></Enrollment>',
-         82, 100);
+         @SampleEnrollment, 82, 100);
 END;
-GO
 
+-- Repair only the unchanged fixture written by the previous companion setup.
+UPDATE dbo.EnrollmentMaster
+SET EnrollmentIdDet = @SampleEnrollment
+WHERE EnrollmentId = 1 AND StudentId = 1 AND SubjectCode = 101 AND FacultyId = 1
+    AND StudentName = 'Alex Taylor' AND SubjectName = 'Design Patterns' AND FacultyName = 'Dr Morgan Lee'
+    AND SecuredMarks = 82 AND TotalMarks = 100
+    AND CONVERT(nvarchar(max), EnrollmentIdDet) =
+        N'<Enrollment><StudentId>1</StudentId><SubjectCode>101</SubjectCode></Enrollment>';
+
+COMMIT TRANSACTION;
 PRINT 'StudentEnrollment is ready.';
 GO

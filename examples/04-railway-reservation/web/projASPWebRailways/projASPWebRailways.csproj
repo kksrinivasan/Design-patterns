@@ -239,6 +239,7 @@
       <DependentUpon>TrainBookingReport.aspx</DependentUpon>
     </Compile>
     <Compile Include="TrainMaster.cs" />
+    <Compile Include="..\..\RailwayReports.cs" Link="RailwayReports.cs" />
     <Compile Include="TrainScheduleReport.aspx.cs">
       <DependentUpon>TrainScheduleReport.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

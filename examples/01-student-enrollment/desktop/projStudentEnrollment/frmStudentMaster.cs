@@ -38,7 +38,6 @@ namespace projStudentEnrollment
 
         public DataSet dsStudentMaster;
         public DataSet dsSubjectCode;
-        public DataSet dsStudentIdgenerated;
         public DataRow drStudentMaster;
         public DataSet dsPopulateGrid;
 
@@ -635,137 +634,59 @@ namespace projStudentEnrollment
 
 
 
-        private int FetchMaxStudentIdGenerated()
+        private void SaveStudentDetails(bool isNewRecord)
         {
-            dsStudentIdgenerated = new DataSet();
- 
-            string sql = "Select Max(StudentId) as MaxId from StudentMaster";
+            const string insert = @"
+INSERT INTO dbo.StudentMaster
+    (StudentId, IsDeleted, StudentName, StudentAge, Gender, CourseEnrolled, DateOfBirth)
+OUTPUT INSERTED.StudentId
+SELECT ISNULL(MAX(StudentId), 0) + 1, @IsDeleted, @Name, @Age, @Gender, @Course, @BirthDate
+FROM dbo.StudentMaster WITH (UPDLOCK, HOLDLOCK);";
+            const string update = @"
+UPDATE dbo.StudentMaster
+SET IsDeleted = @IsDeleted, StudentName = @Name, StudentAge = @Age,
+    Gender = @Gender, CourseEnrolled = @Course, DateOfBirth = @BirthDate
+OUTPUT INSERTED.StudentId
+WHERE StudentId = @StudentId;";
 
-            connSQL.Dispose();
-
-            if (connSQL.State == ConnectionState.Closed)
+            using (var connection = new ConnectionPooling().ConnectSQL())
+            using (var command = new SqlCommand(isNewRecord ? insert : update, connection))
             {
-                connSQL = objConn.ConnectSQL();
-                connSQL.Open();
-            }
-
-            using (connSQL)
-            {
-                using (SqlCommand cmd = new SqlCommand(sql))
+                if (!isNewRecord)
                 {
-                    cmd.Connection = connSQL;
-                    //connSQL.Open();
-                    using (SqlDataReader sdr = cmd.ExecuteReader())
-                    {
-                        //Create a new DataTable.
-                        DataTable dtStudentIdGenerated = new DataTable("MaxId");
-
-                        //Load DataReader into the DataTable.
-                        dtStudentIdGenerated.Load(sdr);
-
-                        if (dtStudentIdGenerated.Rows.Count > 0)
-                        {
-                            if (dtStudentIdGenerated.Rows[0][0].ToString() != "")
-                            {
-                                return Convert.ToInt32(dtStudentIdGenerated.Rows[0][0].ToString()) + 1;
-                            }
-                            else
-                            {
-                                return 1;
-                            }
-                        }
-                    }
-                    connSQL.Close();
+                    command.Parameters.Add("@StudentId", SqlDbType.Int).Value = cmbStudentName.SelectedValue;
                 }
-            }
 
-            return 1;
-            
+                command.Parameters.Add("@IsDeleted", SqlDbType.Bit).Value = chkIsDeleted.Checked;
+                command.Parameters.Add("@Name", SqlDbType.VarChar, -1).Value = txtStudentName.Text;
+                command.Parameters.Add("@Age", SqlDbType.Int).Value = int.Parse(txtAge.Text);
+                command.Parameters.Add("@Gender", SqlDbType.VarChar, -1).Value = cmbGender.Text;
+                command.Parameters.Add("@Course", SqlDbType.VarChar, -1).Value = txtCourseEnrolled.Text;
+                command.Parameters.Add("@BirthDate", SqlDbType.Date).Value = dtpDateOfBirth.Value.Date;
+
+                connection.Open();
+                object id = command.ExecuteScalar();
+                if (id == null)
+                {
+                    throw new InvalidOperationException("The selected student no longer exists.");
+                }
+                StudentIdGenerated = (int)id;
+            }
         }
 
-        private void SaveStudentDetails(bool IsNewRecord)
-        {
-            string InsertSQL = "";
-            string UpdateSQL = "";
-            string ValueSQL = "";
-            SqlTransaction transaction;
-
-            //transaction = connSQL.BeginTransaction();
-
-            if (IsNewRecord == true)
-            {
-                StudentIdGenerated = FetchMaxStudentIdGenerated();
-                InsertSQL = "Insert into StudentMaster (StudentId,IsDeleted,StudentName,StudentAge,Gender,CourseEnrolled,DateOfBirth) values (";
-                if (chkIsDeleted.Checked == false)
-                {
-                    ValueSQL = ValueSQL + StudentIdGenerated + "," + 0 + ",'" + txtStudentName.Text.ToString() + "'," + txtAge.Text.ToString() + ",'" + cmbGender.Text.ToString() + "','" + txtCourseEnrolled.Text + "','" + dtpDateOfBirth.Value.ToShortDateString() + "')";
-                    InsertSQL = InsertSQL + ValueSQL;
-                }
-                else
-                {
-                    ValueSQL = ValueSQL + StudentIdGenerated + "," + 1 + ",'" + txtStudentName.Text.ToString() + "'," + txtAge.Text.ToString() + ",'" + cmbGender.Text.ToString() + "','" + txtCourseEnrolled.Text + "','" + dtpDateOfBirth.Value.ToShortDateString() + "')";
-                    InsertSQL = InsertSQL + ValueSQL;
-                }
-
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                using (conn)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(InsertSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                        //transaction.Commit();
-                        conn.Close();
-                    }
-                }
-
-            }
-            else if (IsNewRecord == false)
-            {
-                if (chkIsDeleted.Checked == true)
-                {
-                    UpdateSQL = "Update StudentMaster set StudentName = '" + txtStudentName.Text.ToString() + "',IsDeleted = " + 1 + ",";
-                    UpdateSQL = UpdateSQL + "StudentAge = " + txtAge.Text.ToString() + ",Gender = '" + cmbGender.Text.ToString() + "', CourseEnrolled = '" + txtCourseEnrolled.Text + "', DateOfBirth = '" + dtpDateOfBirth.Value.ToShortDateString() + "' where StudentId = " + cmbStudentName.SelectedValue;
-                }
-                else
-                {
-                    UpdateSQL = "Update StudentMaster set StudentName = '" + txtStudentName.Text.ToString() + "',IsDeleted = " + 0 + ",";
-                    UpdateSQL = UpdateSQL + "StudentAge = " + txtAge.Text.ToString() + ",Gender = '" + cmbGender.Text.ToString() + "', CourseEnrolled = '" + txtCourseEnrolled.Text + "', DateOfBirth = '" + dtpDateOfBirth.Value.ToShortDateString() + "' where StudentId = " + cmbStudentName.SelectedValue;
-                }
-                if (connSQL.State == ConnectionState.Closed)
-                {
-                    connSQL = objConn.ConnectSQL();
-                    connSQL.Open();
-                }
-
-                using (conn)
-                {
-                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(UpdateSQL, connSQL))
-                    {
-                        cmd.ExecuteNonQuery();
-                        //transaction.Commit();
-                        conn.Close();
-                    }
-                }
-
-            }
-
-        }
         private void cmdSaveNewRecord_Click(object sender, EventArgs e)
         {
             if (ValidateStudentDetails() == true)
             {
-                if (cmdAddNewRecord.Enabled == true)
+                try
                 {
-                    SaveStudentDetails(false);
+                    SaveStudentDetails(!cmdAddNewRecord.Enabled);
                 }
-                else
+                catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException ||
+                                           ex is FormatException || ex is OverflowException)
                 {
-                    SaveStudentDetails(true);
+                    MessageBox.Show(this, ex.Message, "Student could not be saved", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
                 }
                 RepopulateFlag = true;
                 StudentComboPopulateFlag = true;

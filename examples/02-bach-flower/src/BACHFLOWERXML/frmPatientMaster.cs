@@ -700,211 +700,67 @@ namespace BACHFLOWERXML
                     }
                 }
 
-                //Boolean Escape1 = false;
-
-                //Boolean Escape2 = false;
-
-                //if (dsPopulateGrid.Tables[0].Rows[0]["PatientMedicine1"].ToString() == "")
-                //{
-                //    dataGridView1.Rows.Clear();
-                //    cmdSelect1.Enabled = false;
-                //    cmdDeleteEntries1.Enabled = false;
-                //    Escape1 = true;
-                //}
-
-                //if (dsPopulateGrid2.Tables[0].Rows[0]["PatientMedicine2"].ToString() == "")
-                //{
-                //    dataGridView2.Rows.Clear();
-                //    cmdSelect2.Enabled = false;
-                //    cmdDeleteEntries2.Enabled = false;
-                //    Escape2 = true;
-                //}
-
-                //if (Escape1 == true && Escape2 == true)
-                //{
-                //    return;
-                //}
-
                 dataGridView1.Rows.Clear();
-
                 dataGridView2.Rows.Clear();
 
                 cmdDeleteEntries1.Enabled = false;
-
                 cmdDeleteEntries2.Enabled = false;
 
-                sql = "Select PatientMedicine1,ConsultedDate1 from PatientMaster1 where PatientId = " + selectedKey + " and DoctorId = " + cmbDoctorsName.SelectedValue + "";
-
+                sql = "Select PatientMedicine1, ConsultedDate1, IsDeleted from PatientMaster1 where PatientId = " + selectedKey + " and DoctorId = " + cmbDoctorsName.SelectedValue + " order by ConsultedDate1";
                 DataSet PopulateDoctorMaster = new DataSet();
-
                 SqlDataAdapter dadapter1 = new SqlDataAdapter(sql, objConn.ReadConnectionString());
-
                 dadapter1.Fill(PopulateDoctorMaster, "PatientMaster");
+                PopulateSavedMedicineRows(dataGridView1, PopulateDoctorMaster.Tables[0], "PatientMedicine1", "ConsultedDate1", ref answer1);
 
-                for (int k = 0; k < PopulateDoctorMaster.Tables[0].Rows.Count; k++)
-                {
-                    StringReader sr2 = new StringReader(PopulateDoctorMaster.Tables[0].Rows[k]["PatientMedicine1"].ToString());
-
-                    if (PopulateDoctorMaster.Tables[0].Rows[k]["PatientMedicine1"].ToString() == "")
-                    {
-                        continue;
-                    }
-
-                    DateTime HeaderCellNew1 = Convert.ToDateTime(PopulateDoctorMaster.Tables[0].Rows[k]["ConsultedDate1"].ToString());
-
-                    string HeaderCellNewValue1 = HeaderCellNew1.ToShortDateString();
-
-                    answer1 = Convert.ToDateTime(HeaderCellNewValue1);
-
-                    dataGridView1.Rows.Add();
-
-                    dataGridView1.Rows[k].HeaderCell.Value = HeaderCellNewValue1.ToString();
-
-                    DataSet dsFillGrid = new DataSet();
-
-                    dsFillGrid.ReadXml(sr2);
-
-                    dataGridView1.Rows[k].Cells[0].Value = dsFillGrid.Tables[0].Rows[0]["AGRIMONY"].ToString();
-
-                    dataGridView1.Rows[k].Cells[1].Value = dsFillGrid.Tables[0].Rows[0]["ASPEN"].ToString();
-
-                    dataGridView1.Rows[k].Cells[2].Value = dsFillGrid.Tables[0].Rows[0]["BEECH"].ToString();
-
-                    dataGridView1.Rows[k].Cells[3].Value = dsFillGrid.Tables[0].Rows[0]["CENTAURY"].ToString();
-
-                    dataGridView1.Rows[k].Cells[4].Value = dsFillGrid.Tables[0].Rows[0]["CERATO"].ToString();
-
-                    dataGridView1.Rows[k].Cells[5].Value = dsFillGrid.Tables[0].Rows[0]["CHERRYPLUM"].ToString();
-
-                    dataGridView1.Rows[k].Cells[6].Value = dsFillGrid.Tables[0].Rows[0]["CHESTNUTBUD"].ToString();
-
-                    dataGridView1.Rows[k].Cells[7].Value = dsFillGrid.Tables[0].Rows[0]["CHICORY"].ToString();
-
-                    dataGridView1.Rows[k].Cells[8].Value = dsFillGrid.Tables[0].Rows[0]["CLEMATIS"].ToString();
-
-                    dataGridView1.Rows[k].Cells[9].Value = dsFillGrid.Tables[0].Rows[0]["CRABAPPLE"].ToString();
-
-                    dataGridView1.Rows[k].Cells[10].Value = dsFillGrid.Tables[0].Rows[0]["ELM"].ToString();
-
-                    dataGridView1.Rows[k].Cells[11].Value = dsFillGrid.Tables[0].Rows[0]["GENTIAN"].ToString();
-
-                    dataGridView1.Rows[k].Cells[12].Value = dsFillGrid.Tables[0].Rows[0]["GORSE"].ToString();
-
-                    dataGridView1.Rows[k].Cells[13].Value = dsFillGrid.Tables[0].Rows[0]["HEATHER"].ToString();
-
-                    dataGridView1.Rows[k].Cells[14].Value = dsFillGrid.Tables[0].Rows[0]["HOLLY"].ToString();
-
-                    dataGridView1.Rows[k].Cells[15].Value = dsFillGrid.Tables[0].Rows[0]["HONEYSUCKLE"].ToString();
-
-                    dataGridView1.Rows[k].Cells[16].Value = dsFillGrid.Tables[0].Rows[0]["HORNBEAM"].ToString();
-
-                    dataGridView1.Rows[k].Cells[17].Value = dsFillGrid.Tables[0].Rows[0]["IMPATIENS"].ToString();
-
-                    dataGridView1.Rows[k].Cells[18].Value = dsFillGrid.Tables[0].Rows[0]["LARCH"].ToString();
-
-                    dataGridView1.Rows[k].Cells[19].Value = dsFillGrid.Tables[0].Rows[0]["MIMULUS"].ToString();
-
-                    if (dsPopulateGrid.Tables[0].Rows[k]["IsDeleted"].ToString() == "False")
-                    {
-                        dataGridView1.Rows[k].DefaultCellStyle.BackColor = Color.White;
-
-                        dataGridView1.Rows[k].Cells[20].Value = "false";
-                    }
-                    else if (dsPopulateGrid.Tables[0].Rows[k]["IsDeleted"].ToString() == "True" && dataGridView1.Rows[k].DefaultCellStyle.BackColor != Color.LightGreen)
-                    {
-                        dataGridView1.Rows[k].DefaultCellStyle.BackColor = Color.Red;
-
-                        dataGridView1.Rows[k].Cells[20].Value = "true";
-
-                    }
-                }
-
-                //JumpStatement:;
-
-                sql = "Select PatientMedicine2,ConsultedDate2 from PatientMaster2 where PatientId = " + selectedKey + " and DoctorId = " + cmbDoctorsName.SelectedValue + "";
-
+                sql = "Select PatientMedicine2, ConsultedDate2, IsDeleted from PatientMaster2 where PatientId = " + selectedKey + " and DoctorId = " + cmbDoctorsName.SelectedValue + " order by ConsultedDate2";
                 DataSet PopulateDoctorMaster2 = new DataSet();
-
                 SqlDataAdapter dadapter2 = new SqlDataAdapter(sql, objConn.ReadConnectionString());
-
                 dadapter2.Fill(PopulateDoctorMaster2, "PatientMaster");
+                PopulateSavedMedicineRows(dataGridView2, PopulateDoctorMaster2.Tables[0], "PatientMedicine2", "ConsultedDate2", ref answer2);
 
-                for (int m = 0; m < PopulateDoctorMaster2.Tables[0].Rows.Count; m++)
+                cmdDeleteEntries1.Enabled = dataGridView1.Rows.Count > 0;
+                cmdDeleteEntries2.Enabled = dataGridView2.Rows.Count > 0;
+                if (cmdDeleteEntries1.Enabled || cmdDeleteEntries2.Enabled)
                 {
-                    if (PopulateDoctorMaster2.Tables[0].Rows[m]["PatientMedicine2"].ToString() == "")
-                    {
-                        continue;
-                    }
+                    cmdAddNewConsultation.Enabled = true;
+                }
+            }
+        }
 
-                    StringReader sr3 = new StringReader(PopulateDoctorMaster2.Tables[0].Rows[m]["PatientMedicine2"].ToString());
-
-                    DateTime HeaderCell3 = Convert.ToDateTime(PopulateDoctorMaster2.Tables[0].Rows[m]["ConsultedDate2"].ToString());
-
-                    string HeaderCellValue3 = HeaderCell3.ToShortDateString();
-
-                    answer2 = Convert.ToDateTime(HeaderCellValue3);
-
-                    dataGridView2.Rows.Add();
-
-                    dataGridView2.Rows[m].HeaderCell.Value = HeaderCellValue3.ToString();
-
-                    DataSet dsFillGrid = new DataSet();
-
-                    dsFillGrid.ReadXml(sr3);
-
-                    dataGridView2.Rows[m].Cells[0].Value = dsFillGrid.Tables[0].Rows[0]["MUSTARD"].ToString();
-                    dataGridView2.Rows[m].Cells[1].Value = dsFillGrid.Tables[0].Rows[0]["OAK"].ToString();
-                    dataGridView2.Rows[m].Cells[2].Value = dsFillGrid.Tables[0].Rows[0]["OLIVE"].ToString();
-                    dataGridView2.Rows[m].Cells[3].Value = dsFillGrid.Tables[0].Rows[0]["PINE"].ToString();
-                    dataGridView2.Rows[m].Cells[4].Value = dsFillGrid.Tables[0].Rows[0]["REDCHESTNUT"].ToString();
-                    dataGridView2.Rows[m].Cells[5].Value = dsFillGrid.Tables[0].Rows[0]["ROCKROSE"].ToString();
-                    dataGridView2.Rows[m].Cells[6].Value = dsFillGrid.Tables[0].Rows[0]["ROCKWATER"].ToString();
-                    dataGridView2.Rows[m].Cells[7].Value = dsFillGrid.Tables[0].Rows[0]["SCLERANTHUS"].ToString();
-                    dataGridView2.Rows[m].Cells[8].Value = dsFillGrid.Tables[0].Rows[0]["STAROFBETHLEHEM"].ToString();
-                    dataGridView2.Rows[m].Cells[9].Value = dsFillGrid.Tables[0].Rows[0]["SWEETCHESTNUT"].ToString();
-                    dataGridView2.Rows[m].Cells[10].Value = dsFillGrid.Tables[0].Rows[0]["VERVAIN"].ToString();
-                    dataGridView2.Rows[m].Cells[11].Value = dsFillGrid.Tables[0].Rows[0]["VINE"].ToString();
-                    dataGridView2.Rows[m].Cells[12].Value = dsFillGrid.Tables[0].Rows[0]["WALNUT"].ToString();
-                    dataGridView2.Rows[m].Cells[13].Value = dsFillGrid.Tables[0].Rows[0]["WATERVIOLET"].ToString();
-                    dataGridView2.Rows[m].Cells[14].Value = dsFillGrid.Tables[0].Rows[0]["WHITECHESTNUT"].ToString();
-                    dataGridView2.Rows[m].Cells[15].Value = dsFillGrid.Tables[0].Rows[0]["WILDOAT"].ToString();
-                    dataGridView2.Rows[m].Cells[16].Value = dsFillGrid.Tables[0].Rows[0]["WILDROSE"].ToString();
-                    dataGridView2.Rows[m].Cells[17].Value = dsFillGrid.Tables[0].Rows[0]["WILLOW"].ToString();
-                    dataGridView2.Rows[m].Cells[18].Value = dsFillGrid.Tables[0].Rows[0]["RESCUEREMEDY"].ToString();
-
-                    if (dsPopulateGrid.Tables[0].Rows[m]["IsDeleted"].ToString() == "False")
-                    {
-                        dataGridView2.Rows[m].DefaultCellStyle.BackColor = Color.White;
-
-                        dataGridView2.Rows[m].Cells[19].Value = "false";
-                    }
-                    else if (dsPopulateGrid.Tables[0].Rows[m]["IsDeleted"].ToString() == "True" && dataGridView2.Rows[m].DefaultCellStyle.BackColor != Color.LightGreen)
-                    {
-                        dataGridView2.Rows[m].DefaultCellStyle.BackColor = Color.Red;
-
-                        dataGridView2.Rows[m].Cells[19].Value = "true";
-
-                    }
-
-                    if (dataGridView1.Rows.Count > 0)
-                    {
-                        cmdSelect1.Enabled = true;
-                        cmdDeleteEntries1.Enabled = true;
-                        cmdAddNewConsultation.Enabled = true;
-                    }
-
-                    if (dataGridView2.Rows.Count > 0)
-                    {
-                        cmdSelect2.Enabled = true;
-                        cmdDeleteEntries2.Enabled = true;
-                        cmdAddNewConsultation.Enabled = true;
-                    }
-
+        private static void PopulateSavedMedicineRows(DataGridView grid, System.Data.DataTable consultations, string medicineColumn, string dateColumn, ref DateTime latestDate)
+        {
+            int statusColumn = grid.Columns.Count - 1;
+            foreach (DataRow consultation in consultations.Rows)
+            {
+                string medicineXml = consultation[medicineColumn].ToString();
+                if (string.IsNullOrWhiteSpace(medicineXml))
+                {
+                    continue;
                 }
 
-            }
+                using (StringReader reader = new StringReader(medicineXml))
+                using (DataSet medicine = new DataSet())
+                {
+                    medicine.ReadXml(reader);
+                    DataRow doses = medicine.Tables[0].Rows[0];
+                    latestDate = Convert.ToDateTime(consultation[dateColumn]);
+                    DataGridViewRow row = grid.Rows[grid.Rows.Add()];
+                    row.HeaderCell.Value = latestDate.ToShortDateString();
+                    for (int column = 0; column < statusColumn; column++)
+                    {
+                        row.Cells[column].Value = doses[grid.Columns[column].Name].ToString();
+                    }
 
+                    if (!consultation.IsNull("IsDeleted"))
+                    {
+                        bool isDeleted = (bool)consultation["IsDeleted"];
+                        row.DefaultCellStyle.BackColor = isDeleted ? Color.Red : Color.White;
+                        row.Cells[statusColumn].Value = isDeleted ? "true" : "false";
+                    }
+                }
+            }
         }
+
         private void cmdSelect1_Click(object sender, EventArgs e)
         {
             List<DOCTORMASTER> list = new List<DOCTORMASTER>();
@@ -4092,7 +3948,7 @@ namespace BACHFLOWERXML
 
                 int DoctorKey = ((KeyValuePair<int, string>)cmbDoctorsName.SelectedItem).Key;
 
-                string sql = " Select * from PatientMaster1 where PatientId = " + selectedKey + " and DoctorId = " + DoctorKey + "";
+                string sql = " Select * from PatientMaster1 where PatientId = " + selectedKey + " and DoctorId = " + DoctorKey + " order by ConsultedDate1";
 
                 dsPopulateGridNew = new DataSet();
 
@@ -4179,133 +4035,9 @@ namespace BACHFLOWERXML
                     }
 
 
-                    //DataSet dsFilteredValues = new DataSet();
-                    Boolean Escape1 = false;
+                    PopulateSavedMedicineRows(dataGridView1, dsPopulateGridNew.Tables[0], "PatientMedicine1", "ConsultedDate1", ref answer1);
 
-                    Boolean Escape2 = false;
-
-                    if (dsPopulateGridNew.Tables[0].Rows[0]["PatientMedicine1"].ToString() == "")
-                    {
-                        dataGridView1.Rows.Clear();
-                        cmdSelect1.Enabled = false;
-                        cmdDeleteEntries1.Enabled = false;
-
-                        Escape1 = true;
-                    }
-
-                    //if (dsPopulateGrid2.Tables[0].Rows[0]["PatientMedicine2"].ToString() == "")
-                    //{
-                    //    dataGridView2.Rows.Clear();
-                    //    cmdSelect2.Enabled = false;
-                    //    cmdDeleteEntries2.Enabled = false;
-                    //    Escape2 = true;
-                    //}
-
-                    if (Escape1 == true)
-                    {
-                        goto EscapeFix;
-                    }
-
-                    //dataGridView1.Rows.Clear();
-
-                    cmdSelect1.Enabled = false;
-
-                    cmdDeleteEntries1.Enabled = false;
-
-                    cmdDeleteEntries2.Enabled = false;
-
-                    sql = "Select PatientMedicine1,ConsultedDate1 from PatientMaster1 where PatientId = " + selectedKey + " and DoctorId = " + DoctorKey + "";
-
-                    DataSet PopulateDoctorMaster = new DataSet();
-
-                    SqlDataAdapter dadapter1 = new SqlDataAdapter(sql, objConn.ReadConnectionString());
-
-                    dadapter1.Fill(PopulateDoctorMaster, "PatientMaster");
-
-                    for (int k = 0; k < PopulateDoctorMaster.Tables[0].Rows.Count; k++)
-                    {
-
-                        if (PopulateDoctorMaster.Tables[0].Rows[k]["PatientMedicine1"].ToString() == "")
-                        {
-                            continue;
-                        }
-
-                        DateTime HeaderCell2 = Convert.ToDateTime(PopulateDoctorMaster.Tables[0].Rows[k]["ConsultedDate1"].ToString());
-
-                        string HeaderCellValue2 = HeaderCell2.ToShortDateString();
-
-                        answer1 = Convert.ToDateTime(HeaderCellValue2);
-
-                        dataGridView1.Rows.Add();
-
-                        dataGridView1.Rows[k].HeaderCell.Value = HeaderCellValue2.ToString();
-
-                        DataSet dsFillGrid = new DataSet();
-
-                        StringReader sr2 = new StringReader(PopulateDoctorMaster.Tables[0].Rows[k]["PatientMedicine1"].ToString());
-
-                        dsFillGrid.ReadXml(sr2);
-
-                        dataGridView1.Rows[k].Cells[0].Value = dsFillGrid.Tables[0].Rows[0]["AGRIMONY"].ToString();
-
-                        dataGridView1.Rows[k].Cells[1].Value = dsFillGrid.Tables[0].Rows[0]["ASPEN"].ToString();
-
-                        dataGridView1.Rows[k].Cells[2].Value = dsFillGrid.Tables[0].Rows[0]["BEECH"].ToString();
-
-                        dataGridView1.Rows[k].Cells[3].Value = dsFillGrid.Tables[0].Rows[0]["CENTAURY"].ToString();
-
-                        dataGridView1.Rows[k].Cells[4].Value = dsFillGrid.Tables[0].Rows[0]["CERATO"].ToString();
-
-                        dataGridView1.Rows[k].Cells[5].Value = dsFillGrid.Tables[0].Rows[0]["CHERRYPLUM"].ToString();
-
-                        dataGridView1.Rows[k].Cells[6].Value = dsFillGrid.Tables[0].Rows[0]["CHESTNUTBUD"].ToString();
-
-                        dataGridView1.Rows[k].Cells[7].Value = dsFillGrid.Tables[0].Rows[0]["CHICORY"].ToString();
-
-                        dataGridView1.Rows[k].Cells[8].Value = dsFillGrid.Tables[0].Rows[0]["CLEMATIS"].ToString();
-
-                        dataGridView1.Rows[k].Cells[9].Value = dsFillGrid.Tables[0].Rows[0]["CRABAPPLE"].ToString();
-
-                        dataGridView1.Rows[k].Cells[10].Value = dsFillGrid.Tables[0].Rows[0]["ELM"].ToString();
-
-                        dataGridView1.Rows[k].Cells[11].Value = dsFillGrid.Tables[0].Rows[0]["GENTIAN"].ToString();
-
-                        dataGridView1.Rows[k].Cells[12].Value = dsFillGrid.Tables[0].Rows[0]["GORSE"].ToString();
-
-                        dataGridView1.Rows[k].Cells[13].Value = dsFillGrid.Tables[0].Rows[0]["HEATHER"].ToString();
-
-                        dataGridView1.Rows[k].Cells[14].Value = dsFillGrid.Tables[0].Rows[0]["HOLLY"].ToString();
-
-                        dataGridView1.Rows[k].Cells[15].Value = dsFillGrid.Tables[0].Rows[0]["HONEYSUCKLE"].ToString();
-
-                        dataGridView1.Rows[k].Cells[16].Value = dsFillGrid.Tables[0].Rows[0]["HORNBEAM"].ToString();
-
-                        dataGridView1.Rows[k].Cells[17].Value = dsFillGrid.Tables[0].Rows[0]["IMPATIENS"].ToString();
-
-                        dataGridView1.Rows[k].Cells[18].Value = dsFillGrid.Tables[0].Rows[0]["LARCH"].ToString();
-
-                        dataGridView1.Rows[k].Cells[19].Value = dsFillGrid.Tables[0].Rows[0]["MIMULUS"].ToString();
-
-                        if (dsPopulateGridNew.Tables[0].Rows[k]["IsDeleted"].ToString() == "False")
-                        {
-                            dataGridView1.Rows[k].DefaultCellStyle.BackColor = Color.White;
-
-                            dataGridView1.Rows[k].Cells[20].Value = "false";
-                        }
-                        else if (dsPopulateGridNew.Tables[0].Rows[k]["IsDeleted"].ToString() == "True" && dataGridView1.Rows[k].DefaultCellStyle.BackColor != Color.LightGreen)
-                        {
-                            dataGridView1.Rows[k].DefaultCellStyle.BackColor = Color.Red;
-
-                            dataGridView1.Rows[k].Cells[20].Value = "true";
-
-                        }
-
-                    }
-
-                    //JumpStatement:;
-
-                    sql = " Select * from PatientMaster2 where PatientId = " + selectedKey + " and DoctorId = " + cmbDoctorsName.SelectedValue + "";
-
+                    sql = " Select * from PatientMaster2 where PatientId = " + selectedKey + " and DoctorId = " + DoctorKey + " order by ConsultedDate2";
                     DataSet PopulateDoctorMaster2 = new DataSet();
 
                     SqlDataAdapter dadapter2 = new SqlDataAdapter(sql, objConn.ReadConnectionString());
@@ -4339,71 +4071,11 @@ namespace BACHFLOWERXML
                             }
                         }
                     }
-                    for (int m = 0; m < PopulateDoctorMaster2.Tables[0].Rows.Count; m++)
-                    {
-                        if (PopulateDoctorMaster2.Tables[0].Rows[m]["PatientMedicine2"].ToString() == "")
-                        {
-                            continue;
-                        }
+                    PopulateSavedMedicineRows(dataGridView2, PopulateDoctorMaster2.Tables[0], "PatientMedicine2", "ConsultedDate2", ref answer2);
 
-                        StringReader sr3 = new StringReader(PopulateDoctorMaster2.Tables[0].Rows[m]["PatientMedicine2"].ToString());
+                    cmdDeleteEntries1.Enabled = dataGridView1.Rows.Count > 0;
+                    cmdDeleteEntries2.Enabled = dataGridView2.Rows.Count > 0;
 
-                        DateTime HeaderCell3 = Convert.ToDateTime(PopulateDoctorMaster2.Tables[0].Rows[m]["ConsultedDate2"].ToString());
-
-                        string HeaderCellValue3 = HeaderCell3.ToShortDateString();
-
-                        answer2 = Convert.ToDateTime(HeaderCellValue3);
-
-                        dataGridView2.Rows.Add();
-
-                        dataGridView2.Rows[m].HeaderCell.Value = HeaderCellValue3.ToString();
-
-                        DataSet dsFillGrid = new DataSet();
-
-                        dsFillGrid.ReadXml(sr3);
-
-                        dataGridView2.Rows[m].Cells[0].Value = dsFillGrid.Tables[0].Rows[0]["MUSTARD"].ToString();
-                        dataGridView2.Rows[m].Cells[1].Value = dsFillGrid.Tables[0].Rows[0]["OAK"].ToString();
-                        dataGridView2.Rows[m].Cells[2].Value = dsFillGrid.Tables[0].Rows[0]["OLIVE"].ToString();
-                        dataGridView2.Rows[m].Cells[3].Value = dsFillGrid.Tables[0].Rows[0]["PINE"].ToString();
-                        dataGridView2.Rows[m].Cells[4].Value = dsFillGrid.Tables[0].Rows[0]["REDCHESTNUT"].ToString();
-                        dataGridView2.Rows[m].Cells[5].Value = dsFillGrid.Tables[0].Rows[0]["ROCKROSE"].ToString();
-                        dataGridView2.Rows[m].Cells[6].Value = dsFillGrid.Tables[0].Rows[0]["ROCKWATER"].ToString();
-                        dataGridView2.Rows[m].Cells[7].Value = dsFillGrid.Tables[0].Rows[0]["SCLERANTHUS"].ToString();
-                        dataGridView2.Rows[m].Cells[8].Value = dsFillGrid.Tables[0].Rows[0]["STAROFBETHLEHEM"].ToString();
-                        dataGridView2.Rows[m].Cells[9].Value = dsFillGrid.Tables[0].Rows[0]["SWEETCHESTNUT"].ToString();
-                        dataGridView2.Rows[m].Cells[10].Value = dsFillGrid.Tables[0].Rows[0]["VERVAIN"].ToString();
-                        dataGridView2.Rows[m].Cells[11].Value = dsFillGrid.Tables[0].Rows[0]["VINE"].ToString();
-                        dataGridView2.Rows[m].Cells[12].Value = dsFillGrid.Tables[0].Rows[0]["WALNUT"].ToString();
-                        dataGridView2.Rows[m].Cells[13].Value = dsFillGrid.Tables[0].Rows[0]["WATERVIOLET"].ToString();
-                        dataGridView2.Rows[m].Cells[14].Value = dsFillGrid.Tables[0].Rows[0]["WHITECHESTNUT"].ToString();
-                        dataGridView2.Rows[m].Cells[15].Value = dsFillGrid.Tables[0].Rows[0]["WILDOAT"].ToString();
-                        dataGridView2.Rows[m].Cells[16].Value = dsFillGrid.Tables[0].Rows[0]["WILDROSE"].ToString();
-                        dataGridView2.Rows[m].Cells[17].Value = dsFillGrid.Tables[0].Rows[0]["WILLOW"].ToString();
-                        dataGridView2.Rows[m].Cells[18].Value = dsFillGrid.Tables[0].Rows[0]["RESCUEREMEDY"].ToString();
-
-                        if (PopulateDoctorMaster2.Tables[0].Rows[m]["IsDeleted"].ToString() == "False")
-                        {
-                            dataGridView2.Rows[m].DefaultCellStyle.BackColor = Color.White;
-
-                            dataGridView2.Rows[m].Cells[19].Value = "false";
-                        }
-                        else if (PopulateDoctorMaster2.Tables[0].Rows[m]["IsDeleted"].ToString() == "True" && dataGridView2.Rows[m].DefaultCellStyle.BackColor != Color.LightGreen)
-                        {
-                            dataGridView2.Rows[m].DefaultCellStyle.BackColor = Color.Red;
-
-                            dataGridView2.Rows[m].Cells[19].Value = "true";
-
-                        }
-
-                        //cmdGeneratePrescription.Enabled = true;
-                    }
-
-                    cmdDeleteEntries1.Enabled = true;
-
-                    cmdDeleteEntries2.Enabled = true;
-
-                    
                 }
 
             EscapeFix:;

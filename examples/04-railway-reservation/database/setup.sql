@@ -124,6 +124,25 @@ BEGIN
 END;
 GO
 
+-- Allocate a booking number once, including while its form is still open.
+-- Old booking labels stay intact and existing numeric B labels set the starting point.
+IF OBJECT_ID(N'dbo.RailwayBookingNumber', N'SO') IS NULL
+BEGIN
+    DECLARE @NextBookingNumber bigint;
+    SELECT @NextBookingNumber = COALESCE(MAX(TRY_CONVERT(bigint, SUBSTRING(BookingId, 2, 255))), 0) + 1
+    FROM (
+        SELECT BookingId FROM dbo.TrainBookingInfo
+        UNION ALL
+        SELECT BookingId FROM dbo.SeatMaster
+    ) AS ExistingBooking
+    WHERE BookingId LIKE 'B[0-9]%' AND SUBSTRING(BookingId, 2, 255) NOT LIKE '%[^0-9]%';
+
+    DECLARE @CreateBookingSequence nvarchar(300) = N'CREATE SEQUENCE dbo.RailwayBookingNumber AS bigint START WITH '
+        + CONVERT(nvarchar(20), @NextBookingNumber) + N' INCREMENT BY 1;';
+    EXEC sys.sp_executesql @CreateBookingSequence;
+END;
+GO
+
 -- Preserve historical seat identifiers on existing installations. New saves use SeatNumber.
 IF EXISTS (SELECT 1 FROM sys.columns
            WHERE object_id = OBJECT_ID(N'dbo.SeatMaster') AND name = N'SeatId' AND is_nullable = 0)
@@ -159,6 +178,67 @@ IF NOT EXISTS (SELECT 1 FROM dbo.SeatMaster WHERE SeatNumber = 'A1' AND BookingI
         (AvailableStatus, PassengerId, PassengerName, SeatNumber, ClassType, PerSeatBookingAmount,
          BookingId, SeatMasterIdDet, TotalBookedAmount, TrainId)
     VALUES ('Booked', 1, 'Sam Rowan', 'A1', 'Standard', 35.00, 'BOOK-001', N'<Seat><Number>A1</Number></Seat>', 35.00, 1);
+GO
+
+-- Older companion installs used abbreviated XML in these example rows.
+-- Replace those placeholders from the row's current values, leaving user-authored XML alone.
+UPDATE s
+SET TrainScheduleIdDet =
+    (SELECT s.TrainId AS TrainID, s.TrainName,
+        (SELECT s.StationId, s.StationName,
+            (SELECT s.TrainId, s.StationId, s.TrainName, s.StationName,
+                    s.DayOfArrival, s.DayOfDeparture, s.ArrivalTime, s.DepartureTime
+             FOR XML PATH('ScheduleMaster'), TYPE) AS objSchedule
+         FOR XML PATH('StationMaster'), TYPE) AS objStation
+     FOR XML PATH('TrainMaster'), TYPE)
+FROM dbo.TrainScheduleMaster s
+WHERE s.TrainId = 1 AND s.StationId IN (1, 2)
+  AND CONVERT(nvarchar(max), s.TrainScheduleIdDet) IN
+      (N'<Schedule><Stop>1</Stop></Schedule>', N'<Schedule><Stop>2</Stop></Schedule>');
+
+UPDATE b
+SET TrainIdBookingIdDetXML =
+    (SELECT b.TrainId AS TrainID, b.TrainName,
+        (SELECT COALESCE(st.StationId, 0) AS StationId, b.BoardingStationName AS StationName,
+            (SELECT b.TrainId, COALESCE(st.StationId, 0) AS StationId, b.TrainName,
+                    b.BoardingStationName AS StationName,
+                (SELECT b.TrainId, b.TrainName, b.BookingId, b.BoardingStationName, b.DestinationStationName,
+                        b.UserName, b.BookingStatus, CONVERT(char(10), b.DateOfJourney, 23) AS DateOfJourney,
+                        CONVERT(char(10), b.BookingDate, 23) AS BookingDate, b.TotalBookedAmount
+                 FOR XML PATH('BookingMaster'), TYPE) AS objBooking
+             FOR XML PATH('ScheduleMaster'), TYPE) AS objSchedule
+         FOR XML PATH('StationMaster'), TYPE) AS objStation
+     FOR XML PATH('TrainMaster'), TYPE)
+FROM dbo.TrainBookingInfo b
+OUTER APPLY (SELECT MIN(StationId) AS StationId FROM dbo.StationMaster WHERE StationName = b.BoardingStationName) st
+WHERE b.TrainId = 1 AND b.BookingId = 'BOOK-001'
+  AND CONVERT(nvarchar(max), b.TrainIdBookingIdDetXML) = N'<Booking><Id>BOOK-001</Id></Booking>';
+
+UPDATE s
+SET SeatMasterIdDet =
+    (SELECT b.TrainId AS TrainID, b.TrainName,
+        (SELECT COALESCE(st.StationId, 0) AS StationId, b.BoardingStationName AS StationName,
+            (SELECT b.TrainId, COALESCE(st.StationId, 0) AS StationId, b.TrainName,
+                    b.BoardingStationName AS StationName,
+                (SELECT b.TrainId, b.TrainName, b.BookingId, b.BoardingStationName, b.DestinationStationName,
+                        b.UserName, b.BookingStatus, CONVERT(char(10), b.DateOfJourney, 23) AS DateOfJourney,
+                        CONVERT(char(10), b.BookingDate, 23) AS BookingDate, b.TotalBookedAmount,
+                    (SELECT s.TrainId, s.SeatNumber, s.ClassType, s.AvailableStatus AS AvailabilityStatus,
+                            s.PerSeatBookingAmount AS PerSeatBookedAmount, s.TotalBookedAmount,
+                        (SELECT s.PassengerId, s.PassengerName, COALESCE(p.Age, 0) AS Age,
+                                COALESCE(p.Address, '') AS Address
+                         FOR XML PATH('PassengerMaster'), TYPE) AS objPassenger
+                     FOR XML PATH('SeatMaster'), TYPE) AS objSeat
+                 FOR XML PATH('BookingMaster'), TYPE) AS objBooking
+             FOR XML PATH('ScheduleMaster'), TYPE) AS objSchedule
+         FOR XML PATH('StationMaster'), TYPE) AS objStation
+     FOR XML PATH('TrainMaster'), TYPE)
+FROM dbo.SeatMaster s
+JOIN dbo.TrainBookingInfo b ON b.TrainId = s.TrainId AND b.BookingId = s.BookingId
+LEFT JOIN dbo.PassengerMaster p ON p.PassengerId = s.PassengerId
+OUTER APPLY (SELECT MIN(StationId) AS StationId FROM dbo.StationMaster WHERE StationName = b.BoardingStationName) st
+WHERE s.TrainId = 1 AND s.BookingId = 'BOOK-001' AND s.SeatNumber = 'A1'
+  AND CONVERT(nvarchar(max), s.SeatMasterIdDet) = N'<Seat><Number>A1</Number></Seat>';
 GO
 
 PRINT 'RailwaysReservationSystem is ready.';

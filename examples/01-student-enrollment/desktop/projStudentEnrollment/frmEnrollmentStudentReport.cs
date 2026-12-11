@@ -178,24 +178,11 @@ namespace projStudentEnrollment
 
         private void ManipulateXML()
         {
-            string sql1 = "";
-
-            string sql2 = "";
-
-            string sql3 = "";
-
-            if (chkEnrollment.Checked == true)
+            string sql1 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') = @StudentName";
+            if (!chkEnrollment.Checked)
             {
-                sql1 = "select  EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') like '" + cmbStudentName.Text.ToString() + "'";
-
+                sql1 += " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') = @EnrollmentId";
             }
-            else
-            {
-                sql1 = "select EnrollmentIdDet from EnrollmentMaster where EnrollmentIdDet.value('(/Student/StudentName)[1]', 'varchar(max)') like '" + cmbStudentName.Text.ToString() + "'";
-
-                sql1 = sql1 + " and EnrollmentIdDet.value('(/Student/objStudentEnrollment/Enrollment/EnrollmentId)[1]', 'varchar(max)') like '" + cmbEnrollment.Text.ToString() + "'";
-
-             }
 
             dgvStudent.Columns.Clear();
             dgvStudent.Rows.Clear();
@@ -219,6 +206,11 @@ namespace projStudentEnrollment
             }
 
             SqlDataAdapter dadapter1 = new SqlDataAdapter(sql1, connSQL);
+            dadapter1.SelectCommand.Parameters.Add("@StudentName", SqlDbType.VarChar, -1).Value = cmbStudentName.Text;
+            if (!chkEnrollment.Checked)
+            {
+                dadapter1.SelectCommand.Parameters.Add("@EnrollmentId", SqlDbType.VarChar, 12).Value = cmbEnrollment.Text;
+            }
 
             dadapter1.Fill(dsManipulateXML1, "EnrollmentDetails");
 
