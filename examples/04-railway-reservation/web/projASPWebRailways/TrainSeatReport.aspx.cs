@@ -60,9 +60,12 @@ namespace projASPWebRailways
 
             dtpDateOfJourney.AutoPostBack = true;
 
-            ddlAvailableStatus.Items.Add("AVAILABLE");
-            ddlAvailableStatus.Items.Add("BOOKED");
-            ddlAvailableStatus.Items.Add("CANCELLED");
+            if (ddlAvailableStatus.Items.Count == 0)
+            {
+                ddlAvailableStatus.Items.Add("AVAILABLE");
+                ddlAvailableStatus.Items.Add("BOOKED");
+                ddlAvailableStatus.Items.Add("CANCELLED");
+            }
 
             PopulateTrainCombo();
 
@@ -108,6 +111,7 @@ namespace projASPWebRailways
             dt.Columns.Add("TrainId", typeof(int));
             dt.Columns.Add("TrainName", typeof(string));
             dt.Columns.Add("SourceStationName", typeof(string));
+            dt.Columns.Add("BookingId", typeof(string));
             dt.Columns.Add("SeatNumber", typeof(string));
             dt.Columns.Add("ClassType", typeof(string));
             dt.Columns.Add("AvailabilityStatus", typeof(string));
@@ -143,6 +147,7 @@ namespace projASPWebRailways
                     dt.Rows[m]["TrainId"] = booking.TrainID;
                     dt.Rows[m]["TrainName"] = booking.TrainName;
                     dt.Rows[m]["SourceStationName"] = booking.objStation[0].objSchedule[0].StationName;
+                    dt.Rows[m]["BookingId"] = booking.objStation[0].objSchedule[0].objBooking[0].BookingId;
                     dt.Rows[m]["SeatNumber"] = booking.objStation[0].objSchedule[0].objBooking[0].objSeat[0].SeatNumber;
                     dt.Rows[m]["ClassType"] = booking.objStation[0].objSchedule[0].objBooking[0].objSeat[0].ClassType;
                     dt.Rows[m]["AvailabilityStatus"] = booking.objStation[0].objSchedule[0].objBooking[0].objSeat[0].AvailabilityStatus;

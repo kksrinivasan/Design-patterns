@@ -58,6 +58,7 @@ namespace projRailwayReservation
 
             dgvTrainSeatBookingMaster.Columns.Add("TrainId", "TrainId");
             dgvTrainSeatBookingMaster.Columns.Add("TrainName", "TrainName");
+            dgvTrainSeatBookingMaster.Columns.Add("BookingId", "BookingId");
             dgvTrainSeatBookingMaster.Columns.Add("SeatNumber", "SeatNumber");
             dgvTrainSeatBookingMaster.Columns.Add("ClassType", "ClassType");
             dgvTrainSeatBookingMaster.Columns.Add("AvailabilityStatus", "AvailabilityStatus");
@@ -94,6 +95,7 @@ namespace projRailwayReservation
                     dgvTrainSeatBookingMaster.Rows.Add();
                     dgvTrainSeatBookingMaster.Rows[m].Cells["TrainId"].Value = booking.TrainID;
                     dgvTrainSeatBookingMaster.Rows[m].Cells["TrainName"].Value = booking.TrainName;
+                    dgvTrainSeatBookingMaster.Rows[m].Cells["BookingId"].Value = booking.objStation[0].objSchedule[0].objBooking[0].BookingId;
                     dgvTrainSeatBookingMaster.Rows[m].Cells["SeatNumber"].Value = booking.objStation[0].objSchedule[0].objBooking[0].objSeat[0].SeatNumber;
                     dgvTrainSeatBookingMaster.Rows[m].Cells["ClassType"].Value = booking.objStation[0].objSchedule[0].objBooking[0].objSeat[0].ClassType;
                     dgvTrainSeatBookingMaster.Rows[m].Cells["AvailabilityStatus"].Value = booking.objStation[0].objSchedule[0].objBooking[0].objSeat[0].AvailabilityStatus;

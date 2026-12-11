@@ -3024,7 +3024,7 @@ namespace BACHFLOWERXML
             if (objPatient.SuggestedMedicines != null)
             {
 
-                lstSuggestedMedicine.Items.Insert(lstSuggestedMedicine.Items.Count - 1, objPatient.SuggestedMedicines.Trim());
+                lstSuggestedMedicine.Items.Add(objPatient.SuggestedMedicines.Trim());
             }
 
         }
