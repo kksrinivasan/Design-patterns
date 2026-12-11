@@ -344,7 +344,7 @@ IF @@ROWCOUNT = 0
                     command.Parameters.Add("@SeatNumber", SqlDbType.VarChar, 50).Value = SelectedSeatNumber;
                     command.Parameters.Add("@Status", SqlDbType.VarChar, -1).Value = cmbAvailableStatus.Text;
                     command.Parameters.Add("@PassengerId", SqlDbType.Int).Value = passenger["PassengerId"];
-                    command.Parameters.Add("@PassengerName", SqlDbType.VarChar, 50).Value = passenger["PassengerName"];
+                    command.Parameters.Add("@PassengerName", SqlDbType.VarChar, -1).Value = passenger["PassengerName"];
                     command.Parameters.Add("@ClassType", SqlDbType.VarChar, 50).Value = cmbClassType.Text;
                     command.Parameters.Add("@Fare", SqlDbType.Money).Value = amount;
                     command.Parameters.Add("@Total", SqlDbType.Money).Value = total;
@@ -356,7 +356,6 @@ IF @@ROWCOUNT = 0
                 transaction.Commit();
             }
 
-            PopulateSeatCombo(SelectedSeatNumber);
         }
 
         private void DeleteSeat()
@@ -385,7 +384,22 @@ IF @@ROWCOUNT = 0
                 transaction.Commit();
             }
 
-            PopulateSeatCombo(SelectedSeatNumber);
+        }
+
+        private void RefreshAfterChange(string success)
+        {
+            try
+            {
+                PopulateSeatCombo(SelectedSeatNumber);
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(this, success + " Reopen Seat Details to refresh the display. " + ex.Message,
+                    "Seat Details", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            MessageBox.Show(this, success, "Seat Details");
         }
 
         private void SaveSelectedSeat()
@@ -393,12 +407,14 @@ IF @@ROWCOUNT = 0
             try
             {
                 SaveSeat();
-                MessageBox.Show(this, "Seat details saved.", "Seat Details");
             }
             catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException || ex is OverflowException)
             {
                 MessageBox.Show(this, ex.Message, "Seat could not be saved", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
+
+            RefreshAfterChange("Seat details saved.");
         }
 
         private void cmdSaveNewRecord_Click(object sender, EventArgs e)
@@ -426,7 +442,10 @@ IF @@ROWCOUNT = 0
             catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
             {
                 MessageBox.Show(this, ex.Message, "Seat could not be deleted", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
+
+            RefreshAfterChange("The selected seat was deleted.");
         }
 
         private void cmbSeatNumber_SelectedIndexChanged(object sender, EventArgs e)
